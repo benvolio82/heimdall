@@ -1,0 +1,42 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const tmp=await mkdtemp(join(tmpdir(),'heimdall-smoke-'));
+const executable=process.env.CHROME_BIN||'google-chrome';
+const port=9223;
+const child=spawn(executable,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--remote-debugging-port='+port,'--user-data-dir='+join(tmp,'profile'),'about:blank'],{stdio:'ignore'});
+let launchError;child.on('error',e=>{launchError=e});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn){let last;for(let i=0;i<100;i++){if(launchError)throw launchError;try{const v=await fn();if(v)return v}catch(e){last=e}await sleep(100)}throw Error('Timed out: '+(last||''))}
+let ws,seq=0;
+const pending=new Map(),pageErrors=[],external=[];
+try{
+ const tabs=await until(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return r.ok?await r.json():null});
+ ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
+ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}}else if(m.method==='Runtime.exceptionThrown')pageErrors.push(m.params.exceptionDetails.text);else if(m.method==='Network.requestWillBeSent'&&/^https?:/.test(m.params.request.url))external.push(m.params.request.url)});
+ const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));setTimeout(()=>{if(pending.delete(id))reject(Error('CDP timeout '+method))},8000).unref()});
+ const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value};
+ await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+ await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
+ await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
+ await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='59'"));
+ await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
+ assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),3);
+ await evaluate("document.querySelector('#selectVisible').click()");
+ assert.match(await evaluate("document.querySelector('#draft').textContent"),/3 selected/);
+ await evaluate("document.querySelector('#draft').click()");
+ const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
+ const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));
+ await evaluate("document.querySelector('#clearSelection').click()");
+ assert.equal(await evaluate("document.querySelector('#draft').disabled"),true);
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
+ assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
+ console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
+}finally{if(ws)ws.close();child.kill();await sleep(300);await rm(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100})}

@@ -14,3 +14,5 @@ jobs:
       - run: node scripts/build.mjs
       - run: git diff --exit-code -- docs/index.html
       - run: node tests/core.mjs
+      - name: Chromium browser smoke test
+        run: node tests/browser.mjs
