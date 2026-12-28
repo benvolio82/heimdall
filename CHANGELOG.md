@@ -1,7 +1,8 @@
 # Changelog
 
 ## 1.1 — Tenant checklist and PM export (review candidate)
-- Added 11 conditional Windows and RHEL direct AD-integration connections; 72 generic candidates, none deployment-approved.
+- Added 24 generic conditional AAP-related patterns: API caller/receiver roles, automation mesh and internal services, delegated Windows management and scanner orchestration. AAP execution checklist includes only candidate rows; actual task origin and API configuration must be confirmed.
+- Added 11 conditional Windows and RHEL direct AD-integration connections; 96 generic candidates, none deployment-approved.
 - Added quick tenant VM checklist views with existing selections preserved; clarified optional agents, local logging, AD integration and WSUS paired metadata/content paths.
 - Improved tenant service diagnostics and graph/search scope wording.
 - Draft XLSX now opens on a concise PM Matrix, with Engineering Detail joined by stable rule ID and separate Instructions. Blank IP/CIDR fields only on PM Matrix.

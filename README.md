@@ -1,7 +1,7 @@
 # Heimdall
 Infrastructure dependency intelligence — v1.1 public reference preview candidate.
 
-Heimdall helps engineers learn common infrastructure connections, search product roles and ports, and export a draft firewall matrix. Quick Windows and RHEL VM checklists include conditional rows; select only applicable connections. The draft workbook has a PM Matrix with blank address fields, Engineering Detail joined by rule ID, and Instructions. It is a generic knowledge base, not an architecture inventory, scanning service or approval authority.
+Heimdall helps engineers learn common infrastructure connections, search product roles and ports, and export a draft firewall matrix. Quick Windows, RHEL VM and AAP execution checklists include conditional rows; select only applicable connections. AAP examples are conditional; actual execution environment or delegated task origin and configured API endpoints must be confirmed. The draft workbook has a PM Matrix with blank address fields, Engineering Detail joined by rule ID, and Instructions. It is a generic knowledge base, not an architecture inventory, scanning service or approval authority.
 
 ## Run
 Open `docs/index.html` in a modern browser. The self-contained file also works offline. No backend, account, application analytics, runtime CDN or database is required by the application. Hosting providers may log visits. For approved sensitive workflows, download and use the HTML offline rather than entering data in the public instance.

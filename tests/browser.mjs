@@ -25,7 +25,7 @@ try{
  await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
  await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});
- await until(()=>evaluate("document.querySelector('#count')?.textContent==='72'"));
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='96'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#selectVisible').click()");
@@ -39,6 +39,10 @@ try{
  assert.equal(await evaluate("document.querySelector('#focus').value"),'RHEL tenant VM');
  assert(await evaluate("document.querySelector('#checklistNote').textContent.includes('SSSD')"));
  assert.equal(await evaluate("document.querySelector('#draft').disabled"),true);
+ await evaluate("document.querySelector('#aapChecklist').click()");
+ assert.equal(await evaluate("document.querySelector('#focus').value"),'AAP execution node');
+ assert(await evaluate("document.querySelector('#checklistNote').textContent.includes('delegated tasks')"));
+ assert(await evaluate("document.querySelector('#rows').textContent.includes('NetBackup primary server API')"));
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
