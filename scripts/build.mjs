@@ -1,0 +1,13 @@
+import { readFileSync,writeFileSync,mkdirSync } from 'node:fs';
+import { resolve,dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const rows=JSON.parse(readFileSync(resolve(root,'src/catalogue.json'),'utf8'));
+const template=readFileSync(resolve(root,'src/index.template.html'),'utf8');
+const marker='/*__CATALOGUE__*/';
+if(template.split(marker).length!==2) throw new Error('Expected exactly one catalogue marker');
+const payload=JSON.stringify(rows).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+const html=template.replace(marker,payload);
+mkdirSync(resolve(root,'docs'),{recursive:true});
+writeFileSync(resolve(root,'docs/index.html'),html);
+console.log('Built '+rows.length+' generic candidates');
