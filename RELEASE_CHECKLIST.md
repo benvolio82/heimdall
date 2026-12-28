@@ -1,9 +1,8 @@
-# v1.0 Public Preview release gate
-- [x] General catalogue evidence and conditional role/port review (61 candidates; no deployment approval).
-- [x] Targeted review of known repository history, public assets and accessible Actions logs; not an independent security audit.
-- [ ] Verify deterministic build and CI at exact release candidate commit.
-- [x] Prior desktop/mobile viewport smoke test and LibreOffice XLSX round-trip.
-- [ ] Native Microsoft Excel and physical-phone checks (disclosed pending for public preview).
-- [x] Owner confirmed publication rights, MIT licensing and public preview approval.
-- [ ] Enable Pages only after merge and successful validation of main; verify public URL and offline copy.
-- [ ] Record approved commit, release status and rollback commit.
+# v1.1 official-source review gate
+- [x] v1.0 public preview previously deployed and verified.
+- [x] Catalogue candidate screened for official-source evidence and conditional scope; no deployment approval.
+- [x] Catalogue expansion frozen; private audit not included in repository.
+- [ ] Exact-head deterministic build, core and Chromium CI for v1.1 candidate.
+- [ ] Native Microsoft Excel review of new PM Matrix / Engineering Detail layout; physical phone review.
+- [x] Targeted public content review and explicit owner approval to merge/deploy (subject to release checks).
+- [ ] Verify Pages deployment and live URL, record rollback baseline.
