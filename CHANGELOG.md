@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0 — Public preview (release candidate)
+- Owner-authorized public preview, MIT license, 61 generic candidate connections.
+- Native Microsoft Excel and physical-phone checks remain pending; no live connection monitoring or real deployment approval.
+- No confidential project data or architecture is represented.
+
 ## 0.3 — Unreleased public reference preview
 - Generic candidate catalogue and direct dependency graph.
 - Search, selection, draft XLSX export, and explicit verified-rule gate.
