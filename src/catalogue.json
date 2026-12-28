@@ -9,12 +9,14 @@
     "story": "Resolve service names; domain discovery",
     "impact": "DNS resolution may fail or be degraded.",
     "diagnostics": "Check the configured resolver and service-name resolution from the VM; distinguish DNS failure from service listener failure.",
-    "evidence": "https://learn.microsoft.com/en-us/windows-server/networking/dns/network-ports",
-    "remarks": "Use configured DNS resolver. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
+    "remarks": "Windows client DNS uses both TCP and UDP 53; configured resolver only, including non-DC DNS.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Windows Server AD/DNS"
   },
   {
     "id": "H-002",
@@ -27,11 +29,13 @@
     "impact": "Time synchronisation may fail or be degraded.",
     "diagnostics": "Check configured time source, time offset and client synchronisation status; distinguish reachability from time-service errors.",
     "evidence": "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings",
-    "remarks": "Windows Time uses UDP 123; confirm domain time hierarchy and configured source. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "remarks": "Windows Time uses UDP 123; choose the configured time hierarchy.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Time service"
   },
   {
     "id": "H-003",
@@ -43,12 +47,14 @@
     "story": "Agent onboarding and operation",
     "impact": "EDR sensor communication may fail or be degraded.",
     "diagnostics": "Check installed sensor service, configured sensor endpoint and last successful check-in; verify TLS and listener with the service owner.",
-    "evidence": "https://knowledge.broadcom.com/external/article/287336/",
-    "remarks": "Confirm OS support and applicable master/minion endpoints. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://knowledge.broadcom.com/external/article/287336",
+    "remarks": "Sensor initiates HTTPS; default configurable 443; cluster sensors need primary and assigned minion reachability. Confirm supported OS.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "EDR all server/sensor versions per KB 287336"
   },
   {
     "id": "H-004",
@@ -60,12 +66,14 @@
     "story": "Agent onboarding and operation",
     "impact": "SEP HTTPS agent management may fail or be degraded.",
     "diagnostics": "Check configured management server and HTTP/HTTPS mode, agent heartbeat and certificate trust if TLS is used.",
-    "evidence": "https://knowledge.broadcom.com/external/article?legacyId=TECH102682",
-    "remarks": "If configured HTTPS; alternative 8014 HTTP. Verify agent support. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://knowledge.broadcom.com/external/article/151316/testing-communication-from-an-endpoint-p.html",
+    "remarks": "Configured HTTPS management (443 default); verify installed client version and management configuration.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
   },
   {
     "id": "H-005",
@@ -77,12 +85,14 @@
     "story": "Agent onboarding and operation",
     "impact": "SEP HTTP agent management may fail or be degraded.",
     "diagnostics": "Check configured management server and HTTP/HTTPS mode, agent heartbeat and certificate trust if TLS is used.",
-    "evidence": "https://knowledge.broadcom.com/external/article?legacyId=TECH102682",
-    "remarks": "Only if configured HTTP; do not assume both. Verify agent support. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://knowledge.broadcom.com/external/article/151316/testing-communication-from-an-endpoint-p.html",
+    "remarks": "Configured HTTP management (8014 default); choose the applicable management mode, not both automatically.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
   },
   {
     "id": "H-006",
@@ -94,12 +104,14 @@
     "story": "Agent onboarding and operation",
     "impact": "Nessus Agent check-in may fail or be degraded.",
     "diagnostics": "Check agent linking status, configured manager and last check-in; distinguish local scan execution from manager communication.",
-    "evidence": "https://docs.tenable.com/nessus/10_10/Content/PDF/Nessus_10_10.pdf#page=56",
-    "remarks": "If Nessus Agent installed. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.tenable.com/security-center/Content/PDF/Tenable_Security_Center-User_Guide.pdf#page=86",
+    "remarks": "Tenable Agent outbound to Nessus Manager TCP 8834 default; verify agent OS and manager listener.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Tenable SC 6.8.x guide, Tenable Agent"
   },
   {
     "id": "H-007",
@@ -111,12 +123,14 @@
     "story": "Central VM logging: configured OS, security or application-file inputs",
     "impact": "New forwarded VM events may be delayed or lost depending on buffering and retention.",
     "diagnostics": "Check forwarder output configuration, selected receiving role, listener and ingestion status; inspect queue/backlog.",
-    "evidence": "https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/configure-forwarders/configure-the-universal-forwarder-using-configuration-files",
-    "remarks": "If Universal Forwarder is installed; select configured receiving Heavy Forwarder or Indexer, not both automatically. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://help.splunk.com/en/splunk-cloud-platform/forward-and-process-data/universal-forwarder-manual/9.2/configure-the-universal-forwarder/configure-the-universal-forwarder-using-configuration-files",
+    "remarks": "Forwarder configured receiving endpoint TCP 9997 example; verify outputs.conf and receiver. Transport reference: https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
   },
   {
     "id": "H-008",
@@ -128,12 +142,14 @@
     "story": "Manage Universal Forwarder configuration and deployment apps",
     "impact": "Configuration updates and deployment-app delivery may be interrupted; existing log forwarding may continue.",
     "diagnostics": "Check configured deployment-server endpoint and last successful phone-home; distinguish configuration delivery from data forwarding.",
-    "evidence": "https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/configure-forwarders/configure-the-universal-forwarder-using-configuration-files",
-    "remarks": "If deployment server configured. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://help.splunk.com/en/splunk-cloud-platform/forward-and-process-data/universal-forwarder-manual/9.2/configure-the-universal-forwarder/configure-the-universal-forwarder-using-configuration-files",
+    "remarks": "Forwarder calls deployment server at default 8089; configured management endpoint. Transport reference: https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
   },
   {
     "id": "H-009",
@@ -145,12 +161,14 @@
     "story": "Agent onboarding and operation",
     "impact": "Active agent communication may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-agent-communication-modes.htm",
-    "remarks": "Active mode only; confirm platform support. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm",
+    "remarks": "Active agent initiates to poller TCP 17778; verify agent platform support and mode.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "SolarWinds Platform main poller, agent-initiated mode"
   },
   {
     "id": "H-010",
@@ -162,12 +180,14 @@
     "story": "Agent operation",
     "impact": "Passive agent communication may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-agent-communication-modes.htm",
-    "remarks": "Passive mode only. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm",
+    "remarks": "Poller initiates to passive agent TCP 17790; alternative configured mode, not both automatically.",
     "source_zone": "Infrastructure",
     "destination_zone": "Tenant",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "SolarWinds Platform main poller, server-initiated mode"
   },
   {
     "id": "H-011",
@@ -179,12 +199,14 @@
     "story": "Resolve service names; domain discovery",
     "impact": "DNS resolution may fail or be degraded.",
     "diagnostics": "Check the configured resolver and service-name resolution from the VM; distinguish DNS failure from service listener failure.",
-    "evidence": "https://learn.microsoft.com/en-us/windows-server/networking/dns/network-ports",
-    "remarks": "Use configured DNS resolver. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
+    "remarks": "RHEL 9 SSSD guide specifies DNS 53 TCP/UDP; conditional on direct AD integration; configured resolver.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 direct AD/SSSD integration"
   },
   {
     "id": "H-012",
@@ -196,12 +218,14 @@
     "story": "Maintain accurate time",
     "impact": "Time synchronisation may fail or be degraded.",
     "diagnostics": "Check configured time source, time offset and client synchronisation status; distinguish reachability from time-service errors.",
-    "evidence": "https://www.redhat.com/en/blog/chrony-time-services-linux",
-    "remarks": "RHEL chronyd is the default client; NTP UDP 123 is registered by IANA: https://www.iana.org/assignments/service-names-port-numbers?search=ntp. Confirm configured source. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
+    "remarks": "NTP UDP 123 listed optional for direct AD; configured source only.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 direct AD/SSSD integration"
   },
   {
     "id": "H-013",
@@ -213,12 +237,14 @@
     "story": "Agent onboarding and operation",
     "impact": "EDR sensor communication may fail or be degraded.",
     "diagnostics": "Check installed sensor service, configured sensor endpoint and last successful check-in; verify TLS and listener with the service owner.",
-    "evidence": "https://knowledge.broadcom.com/external/article/287336/",
-    "remarks": "Confirm OS support and applicable master/minion endpoints. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://knowledge.broadcom.com/external/article/287336",
+    "remarks": "Sensor initiates HTTPS; default configurable 443; cluster sensors need primary and assigned minion reachability. Confirm supported OS.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "EDR all server/sensor versions per KB 287336"
   },
   {
     "id": "H-014",
@@ -230,12 +256,14 @@
     "story": "Agent onboarding and operation",
     "impact": "SEP HTTPS agent management may fail or be degraded.",
     "diagnostics": "Check configured management server and HTTP/HTTPS mode, agent heartbeat and certificate trust if TLS is used.",
-    "evidence": "https://knowledge.broadcom.com/external/article?legacyId=TECH102682",
-    "remarks": "If configured HTTPS; alternative 8014 HTTP. Verify agent support. Confirm exact supported Linux agent version and operating system. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://knowledge.broadcom.com/external/article/151316/testing-communication-from-an-endpoint-p.html",
+    "remarks": "Configured HTTPS management (443 default); verify installed client version and management configuration.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
   },
   {
     "id": "H-015",
@@ -247,12 +275,14 @@
     "story": "Agent onboarding and operation",
     "impact": "SEP HTTP agent management may fail or be degraded.",
     "diagnostics": "Check configured management server and HTTP/HTTPS mode, agent heartbeat and certificate trust if TLS is used.",
-    "evidence": "https://knowledge.broadcom.com/external/article?legacyId=TECH102682",
-    "remarks": "Only if configured HTTP; do not assume both. Verify agent support. Confirm exact supported Linux agent version and operating system. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://knowledge.broadcom.com/external/article/151316/testing-communication-from-an-endpoint-p.html",
+    "remarks": "Configured HTTP management (8014 default); choose the applicable management mode, not both automatically.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
   },
   {
     "id": "H-016",
@@ -264,12 +294,14 @@
     "story": "Agent onboarding and operation",
     "impact": "Nessus Agent check-in may fail or be degraded.",
     "diagnostics": "Check agent linking status, configured manager and last check-in; distinguish local scan execution from manager communication.",
-    "evidence": "https://docs.tenable.com/nessus/10_10/Content/PDF/Nessus_10_10.pdf#page=56",
-    "remarks": "If Nessus Agent installed. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.tenable.com/security-center/Content/PDF/Tenable_Security_Center-User_Guide.pdf#page=86",
+    "remarks": "Tenable Agent outbound to Nessus Manager TCP 8834 default; verify agent OS and manager listener.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Tenable SC 6.8.x guide, Tenable Agent"
   },
   {
     "id": "H-017",
@@ -281,12 +313,14 @@
     "story": "Central VM logging: configured OS, security or application-file inputs",
     "impact": "New forwarded VM events may be delayed or lost depending on buffering and retention.",
     "diagnostics": "Check forwarder output configuration, selected receiving role, listener and ingestion status; inspect queue/backlog.",
-    "evidence": "https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/configure-forwarders/configure-the-universal-forwarder-using-configuration-files",
-    "remarks": "If Universal Forwarder is installed; select configured receiving Heavy Forwarder or Indexer, not both automatically. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://help.splunk.com/en/splunk-cloud-platform/forward-and-process-data/universal-forwarder-manual/9.2/configure-the-universal-forwarder/configure-the-universal-forwarder-using-configuration-files",
+    "remarks": "Forwarder configured receiving endpoint TCP 9997 example; verify outputs.conf and receiver. Transport reference: https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
   },
   {
     "id": "H-018",
@@ -298,12 +332,14 @@
     "story": "Manage Universal Forwarder configuration and deployment apps",
     "impact": "Configuration updates and deployment-app delivery may be interrupted; existing log forwarding may continue.",
     "diagnostics": "Check configured deployment-server endpoint and last successful phone-home; distinguish configuration delivery from data forwarding.",
-    "evidence": "https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/configure-forwarders/configure-the-universal-forwarder-using-configuration-files",
-    "remarks": "If deployment server configured. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://help.splunk.com/en/splunk-cloud-platform/forward-and-process-data/universal-forwarder-manual/9.2/configure-the-universal-forwarder/configure-the-universal-forwarder-using-configuration-files",
+    "remarks": "Forwarder calls deployment server at default 8089; configured management endpoint. Transport reference: https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
   },
   {
     "id": "H-019",
@@ -315,12 +351,14 @@
     "story": "Agent onboarding and operation",
     "impact": "Active agent communication may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-agent-communication-modes.htm",
-    "remarks": "Active mode only; confirm platform support. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm",
+    "remarks": "Active agent initiates to poller TCP 17778; verify agent platform support and mode.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "SolarWinds Platform main poller, agent-initiated mode"
   },
   {
     "id": "H-020",
@@ -332,12 +370,14 @@
     "story": "Agent operation",
     "impact": "Passive agent communication may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-agent-communication-modes.htm",
-    "remarks": "Passive mode only. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm",
+    "remarks": "Poller initiates to passive agent TCP 17790; alternative configured mode, not both automatically.",
     "source_zone": "Infrastructure",
     "destination_zone": "Tenant",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "SolarWinds Platform main poller, server-initiated mode"
   },
   {
     "id": "H-021",
@@ -350,11 +390,13 @@
     "impact": "Kerberos authentication may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Confirm configured DC and RPC range; DNS separately required. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-022",
@@ -367,11 +409,13 @@
     "impact": "LDAP / DC locator may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Confirm configured DC and RPC range; DNS separately required. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-023",
@@ -384,11 +428,13 @@
     "impact": "RPC endpoint mapper may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Confirm configured DC and RPC range; DNS separately required. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-024",
@@ -401,11 +447,13 @@
     "impact": "SMB access may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Confirm configured DC and RPC range; DNS separately required. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-025",
@@ -418,11 +466,13 @@
     "impact": "Dynamic RPC may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Confirm configured DC and RPC range; DNS separately required. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-026",
@@ -435,11 +485,13 @@
     "impact": "WSUS HTTP content or update service may fail or be degraded.",
     "diagnostics": "Check configured WSUS URL, metadata scan and content download independently. Verify the configured IIS listeners and client update log.",
     "evidence": "https://learn.microsoft.com/en-us/windows-server/administration/windows-server-update-services/deploy/2-configure-wsus",
-    "remarks": "Standard TLS-enabled WSUS uses both HTTPS metadata (8531) and HTTP update payloads (8530); confirm configured adjacent ports. HTTP-only deployments differ.",
+    "remarks": "Default HTTP 8530 and HTTPS 8531; TLS deployment uses HTTP for some content and HTTPS for metadata; verify configured policy.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server WSUS deployment"
   },
   {
     "id": "H-027",
@@ -452,45 +504,51 @@
     "impact": "WSUS HTTPS update metadata may fail or be degraded.",
     "diagnostics": "Check configured WSUS URL, metadata scan and content download independently. Verify the configured IIS listeners and client update log.",
     "evidence": "https://learn.microsoft.com/en-us/windows-server/administration/windows-server-update-services/deploy/2-configure-wsus",
-    "remarks": "Standard TLS-enabled WSUS uses both HTTPS metadata (8531) and HTTP update payloads (8530); confirm configured adjacent ports. HTTP-only deployments differ.",
+    "remarks": "Default HTTP 8530 and HTTPS 8531; TLS deployment uses HTTP for some content and HTTPS for metadata; verify configured policy.",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server WSUS deployment"
   },
   {
     "id": "H-028",
     "source": "RHEL tenant VM",
-    "destination": "RHEL repository",
+    "destination": "RHEL Apache-backed repository",
     "port": "443",
     "protocol": "TCP",
     "purpose": "Package retrieval",
     "story": "RHEL patching / software installation",
     "impact": "Package retrieval may fail or be degraded.",
     "diagnostics": "Check enabled repository URL, DNS, HTTP response, TLS trust where applicable and package metadata access.",
-    "evidence": "https://dnf.readthedocs.io/en/stable/conf_ref.html",
-    "remarks": "Only an HTTPS repository URL using its default TCP 443 port; RFC 9110 section 4.2.2. Verify configured baseurl, mirrorlist and proxy. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "evidence": "https://access.redhat.com/ja/solutions/117643",
+    "remarks": "Red Hat documents an Apache-backed local package repository and a configured HTTPS 443 web listener. Use only if actual DNF baseurl uses that scheme and port. Apache listener reference: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/deploying_web_servers_and_reverse_proxies/setting-apache-http-server_deploying-web-servers-and-reverse-proxies",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Red Hat verified KB 117643 (RHEL 5–9), RHEL 9 Apache TCP listener documentation"
   },
   {
     "id": "H-029",
     "source": "RHEL tenant VM",
-    "destination": "RHEL repository",
+    "destination": "RHEL Apache-backed repository",
     "port": "80",
     "protocol": "TCP",
     "purpose": "Package retrieval",
     "story": "RHEL patching / software installation",
     "impact": "Package retrieval may fail or be degraded.",
     "diagnostics": "Check enabled repository URL, DNS, HTTP response, TLS trust where applicable and package metadata access.",
-    "evidence": "https://docs.redhat.com/en/documentation/Red_Hat_Enterprise_Linux/6/htmlsingle/deployment_guide/sec-installing_and_upgrading",
-    "remarks": "HTTP repository example in legacy RHEL documentation; RFC 9110 section 4.2.1 defines TCP 80. For RHEL 9 check DNF repo configuration and prefer HTTPS. Only applies if permitted and configured. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "evidence": "https://access.redhat.com/ja/solutions/117643",
+    "remarks": "Red Hat documents an Apache-backed local package repository and a configured HTTP 80 web listener. Use only if actual DNF baseurl uses that scheme and port. Apache listener reference: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/deploying_web_servers_and_reverse_proxies/setting-apache-http-server_deploying-web-servers-and-reverse-proxies",
     "source_zone": "Tenant",
     "destination_zone": "Infrastructure",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Red Hat verified KB 117643 (RHEL 5–9), RHEL 9 Apache TCP listener documentation"
   },
   {
     "id": "H-030",
@@ -502,12 +560,14 @@
     "story": "Execute configuration and onboarding playbooks",
     "impact": "WinRM HTTPS may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.ansible.com/projects/ansible-core/devel/os_guide/windows_winrm.html",
-    "remarks": "Use actual execution environment egress and configured listener. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/integrate-connect_securely_to_windows_hosts",
+    "remarks": "WinRM/PSRP on configured HTTP 5985 or HTTPS 5986; execution environment is actual origin for non-delegated jobs. Prefer approved secure configuration.",
     "source_zone": "Infrastructure",
     "destination_zone": "Tenant",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Windows connectivity"
   },
   {
     "id": "H-031",
@@ -519,12 +579,14 @@
     "story": "Execute configuration and onboarding playbooks",
     "impact": "WinRM HTTP may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.ansible.com/projects/ansible-core/devel/os_guide/windows_winrm.html",
-    "remarks": "WinRM HTTP listener only if explicitly configured and acceptable under local security policy; prefer approved encrypted authentication/transport. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/integrate-connect_securely_to_windows_hosts",
+    "remarks": "WinRM/PSRP on configured HTTP 5985 or HTTPS 5986; execution environment is actual origin for non-delegated jobs. Prefer approved secure configuration.",
     "source_zone": "Infrastructure",
     "destination_zone": "Tenant",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Windows connectivity"
   },
   {
     "id": "H-032",
@@ -537,11 +599,13 @@
     "impact": "SSH remote execution may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.ansible.com/projects/ansible/latest/plugins/connection.html",
-    "remarks": "Use actual execution environment egress and configured listener. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "SSH connection default 22; actual execution environment and inventory port determine applicability.",
     "source_zone": "Infrastructure",
     "destination_zone": "Tenant",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Ansible connection plugins"
   },
   {
     "id": "H-033",
@@ -553,12 +617,14 @@
     "story": "Create AD users and groups via AD PowerShell",
     "impact": "AD Web Services may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/specify-server-port-active-directory-powershell-cmdlet",
-    "remarks": "If running remotely via AD cmdlets, not direct local DC operation. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
+    "remarks": "AD Web Services TCP 9389 for clients using ADWS; only where applicable.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft AD domain/trust firewall guidance"
   },
   {
     "id": "H-034",
@@ -571,11 +637,13 @@
     "impact": "Fetch collections and images may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "Confirm configured registry endpoint. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Execution node to automation hub HTTPS 443 when pulling execution environment images.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 network ports table"
   },
   {
     "id": "H-035",
@@ -588,28 +656,13 @@
     "impact": "Repository and pipeline API operations may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.gitlab.com/omnibus/settings/ssl/",
-    "remarks": "GitLab Linux package HTTPS defaults to TCP 443; REST clients use the configured GitLab URL, see https://docs.gitlab.com/api/rest/. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "remarks": "Generic API client to configured GitLab HTTPS endpoint; default 443, not a fixed port or specific integration. REST API: https://docs.gitlab.com/api/rest/",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-036",
-    "source": "API client",
-    "destination": "CyberArk CCP",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Retrieve credentials",
-    "story": "Call documented product API if configured",
-    "impact": "Retrieve credentials may fail or be degraded.",
-    "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.tenable.com/nessus/Content/Host.htm",
-    "remarks": "Integration vendor documents CyberArk AIM Web Service API client port default 443. Confirm configured CCP HTTPS listener, certificate requirements and client applicability; not an assertion of CyberArk universal default. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "GitLab Linux package HTTPS configuration"
   },
   {
     "id": "H-037",
@@ -621,12 +674,14 @@
     "story": "Call documented product API if configured",
     "impact": "Scan API operations may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.tenable.com/nessus/10_10/Content/PDF/Nessus_10_10.pdf#page=55",
-    "remarks": "If direct scanner API used. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.tenable.com/nessus/Content/PortRequirements.htm",
+    "remarks": "Client HTTPS access to configured Nessus listener on TCP 8834; validate API availability and credentials.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Tenable Nessus port requirements"
   },
   {
     "id": "H-038",
@@ -638,12 +693,14 @@
     "story": "Call documented product API if configured",
     "impact": "Security Center API operations may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.tenable.com/security-center/director/Content/PortRequirements.htm",
-    "remarks": "If Security Center is the selected product. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.tenable.com/security-center/6_9/Content/PortRequirements.htm",
+    "remarks": "Inbound TCP 443 explicitly includes API interaction.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Tenable Security Center 6.9"
   },
   {
     "id": "H-051",
@@ -656,11 +713,13 @@
     "impact": "Controller service API may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 containerized; confirm topology. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Gateway to named component HTTPS internal listener; documented default configurable; separate hosts only if used.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 container installation network ports"
   },
   {
     "id": "H-052",
@@ -673,11 +732,13 @@
     "impact": "Hub service API may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 containerized; confirm configured port. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Gateway to named component HTTPS internal listener; documented default configurable; separate hosts only if used.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 container installation network ports"
   },
   {
     "id": "H-053",
@@ -690,11 +751,13 @@
     "impact": "EDA service API may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "If EDA installed. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Gateway to named component HTTPS internal listener; documented default configurable; separate hosts only if used.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 container installation network ports"
   },
   {
     "id": "H-054",
@@ -707,11 +770,13 @@
     "impact": "Database connectivity may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "If remote DB configured. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "TCP 5432 only if database runs separately and component uses that service; avoid opening local-only DB.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 database service"
   },
   {
     "id": "H-055",
@@ -723,12 +788,14 @@
     "story": "Database connectivity",
     "impact": "Database connectivity may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/pdf/tested_deployment_models/Red_Hat_Ansible_Automation_Platform-2.6-Tested_deployment_models-en-US.pdf#page=23",
-    "remarks": "AAP 2.6 container enterprise topology, if external database configured; no blanket access. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-ref_cont_a_env_a",
+    "remarks": "Gateway to database TCP 5432; firewalls only for separate reachable DB.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 container growth topology"
   },
   {
     "id": "H-056",
@@ -741,11 +808,13 @@
     "impact": "Cache / messaging may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "If remote installer-managed Redis used. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Component to configured Redis TCP 6379; cross-host only when separate; topology and TLS/configuration matter.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Redis network ports"
   },
   {
     "id": "H-057",
@@ -758,11 +827,13 @@
     "impact": "Database connectivity may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "If remote DB configured. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "TCP 5432 only if database runs separately and component uses that service; avoid opening local-only DB.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 database service"
   },
   {
     "id": "H-058",
@@ -775,28 +846,13 @@
     "impact": "LDAPS authentication may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.gitlab.com/administration/auth/ldap/",
-    "remarks": "If LDAP configured with LDAPS; use actual endpoint. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "GitLab simple_tls normally uses 636; confirm configured server and TLS trust.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-060",
-    "source": "AAP platform gateway",
-    "destination": "AD LDAPS service",
-    "port": "636",
-    "protocol": "TCP",
-    "purpose": "Directory authentication",
-    "story": "Directory authentication",
-    "impact": "Directory authentication may fail or be degraded.",
-    "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
-    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/secure-proc_controller_set_up_ldap",
-    "remarks": "AAP 2.6 central gateway LDAP authenticator; LDAPS 636 only if configured with direct TLS and trusted CA. AD LDAPS service port is the standard default. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "GitLab LDAP integration documentation"
   },
   {
     "id": "H-061",
@@ -809,12 +865,14 @@
     "impact": "Retrieve CI/CD jobs and report results may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
     "evidence": "https://docs.gitlab.com/runner/register/",
-    "remarks": "Runner registers and connects using configured GitLab URL; Linux package HTTPS defaults to TCP 443: https://docs.gitlab.com/omnibus/settings/ssl/. Job executor egress may differ. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "remarks": "Runner uses configured GitLab URL; TCP 443 for default HTTPS server, not every deployment. HTTPS configuration: https://docs.gitlab.com/omnibus/settings/ssl/",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "GitLab Runner registration / GitLab HTTPS configuration"
   },
   {
     "id": "H-062",
@@ -827,12 +885,14 @@
     "impact": "Invoke automation API may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 HTTPS default 443; API client uses configured gateway endpoint. Confirm deployment and any proxy. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "remarks": "Generic client reaches configured gateway/ingress HTTPS entry; do not assume bypass of load balancer.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 configured HTTPS platform entry"
   },
   {
     "id": "H-063",
@@ -844,13 +904,15 @@
     "story": "Encrypted directory lookup and authentication",
     "impact": "Encrypted directory lookup and authentication may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://learn.microsoft.com/windows-server/identity/ad-ds/configure-ldap-signing-certificates",
-    "remarks": "Use only if application supports and is configured for LDAPS; actual caller may be identity service. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
+    "remarks": "Generic LDAP client to configured AD LDAPS / secure GC listener; only if used; not proof of any named application.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft AD DS firewall guidance"
   },
   {
     "id": "H-064",
@@ -862,49 +924,35 @@
     "story": "Secure global catalog lookup",
     "impact": "Secure global catalog lookup may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://learn.microsoft.com/windows-server/identity/ad-ds/configure-ldap-signing-certificates",
-    "remarks": "Only if secure global catalog configured and needed. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
+    "remarks": "Generic LDAP client to configured AD LDAPS / secure GC listener; only if used; not proof of any named application.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
-  },
-  {
-    "id": "H-065",
-    "source": "Infrastructure host",
-    "destination": "NTP source",
-    "port": "123",
-    "protocol": "UDP",
-    "purpose": "Time synchronisation",
-    "story": "Time synchronisation",
-    "impact": "Time synchronisation may be interrupted.",
-    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://www.iana.org/assignments/service-names-port-numbers?search=ntp",
-    "remarks": "IANA registers NTP UDP 123. Configured approved time source; no internet source assumed. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft AD DS firewall guidance"
   },
   {
     "id": "H-066",
-    "source": "Container host / Kubernetes node",
+    "source": "OpenShift node",
     "destination": "NTP source",
     "port": "123",
     "protocol": "UDP",
     "purpose": "Host clock synchronisation",
     "story": "Host clock synchronisation",
     "impact": "Host clock synchronisation may be interrupted.",
-    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/installing_on_bare_metal/user-provisioned-infrastructure",
-    "remarks": "OpenShift 4.22 documents node NTP UDP 123, including external configured server; other Kubernetes distributions depend on host time configuration. Do not infer independent NTP on each container. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "diagnostics": "Check configured upstream time source, UDP reachability, time offset and chrony synchronisation.",
+    "evidence": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/pdf/installing_on_any_platform/OpenShift_Container_Platform-4.20-Installing_on_any_platform-en-US.pdf#page=12",
+    "remarks": "External NTP UDP 123 when configured; only for OpenShift node, not generic container host.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "OCP 4.20 installation documentation"
   },
   {
     "id": "H-067",
@@ -916,49 +964,15 @@
     "story": "Forward collected logs",
     "impact": "Forward collected logs may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://help.splunk.com/en/splunk-enterprise/forward-and-process-data/forwarding-and-receiving-data/9.4/configure-forwarders/configure-forwarding-with-outputs.conf",
-    "remarks": "Splunk Enterprise 9.4 TCP forwarding example uses 9997; heavy forwarder is a configured Splunk Enterprise forwarding role; verify outputs.conf and receiver listener. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "evidence": "https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
+    "remarks": "Configured Splunk forwarding receiver TCP 9997; confirm actual receiver listener and HF outputs.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
-  },
-  {
-    "id": "H-068",
-    "source": "Syslog sender",
-    "destination": "TLS syslog collector",
-    "port": "6514",
-    "protocol": "TCP",
-    "purpose": "Secure syslog forwarding",
-    "story": "Secure syslog forwarding",
-    "impact": "Secure syslog forwarding may be interrupted.",
-    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://www.rfc-editor.org/rfc/rfc5425",
-    "remarks": "RFC 5425 defines default TCP 6514 for sender-initiated TLS syslog. Only if configured. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown",
-    "owner": ""
-  },
-  {
-    "id": "H-069",
-    "source": "Syslog sender",
-    "destination": "Syslog collector",
-    "port": "514",
-    "protocol": "UDP",
-    "purpose": "Syslog forwarding",
-    "story": "Syslog forwarding",
-    "impact": "Syslog forwarding may be interrupted.",
-    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://www.rfc-editor.org/rfc/rfc5426",
-    "remarks": "RFC 5426 defines default UDP 514 for syslog. Only if configured; UDP is not reliable delivery. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Splunk Enterprise 10.6 port table"
   },
   {
     "id": "H-070",
@@ -971,12 +985,14 @@
     "impact": "Prism API operations may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
     "evidence": "https://www.nutanix.dev/lab_content/python-api-lab/contents/intro.html",
-    "remarks": "Confirm configured API endpoint. Evidence review: vendor guidance supports the general port/role; deployment applicability remains conditional.",
+    "remarks": "Vendor example uses HTTPS 9440; confirm API generation and actual configured endpoint.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Nutanix Prism REST API vendor lab"
   },
   {
     "id": "H-071",
@@ -989,30 +1005,14 @@
     "impact": "Object storage management API may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
     "evidence": "https://developers.nutanix.com/api/v1/sdk/namespaces/main/objects/versions/v4.0/languages/python/configuration.html",
-    "remarks": "Objects Storage Management SDK v4.0 explicitly defaults to HTTPS and port 9440. Verify configured management endpoint and version; not S3 data API. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
+    "remarks": "Vendor SDK default HTTPS management port 9440; not object data/S3 listener.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
-    "owner": ""
-  },
-  {
-    "id": "H-072",
-    "source": "S3 client",
-    "destination": "S3-compatible object endpoint",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Object data operations over HTTPS",
-    "story": "Object data operations over HTTPS",
-    "impact": "Object data operations over HTTPS may be interrupted.",
-    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
-    "evidence": "https://docs.aws.amazon.com/en_en/AmazonS3/latest/userguide/UsingEncryptionInTransit.html",
-    "remarks": "AWS S3 documents HTTPS API endpoints; RFC 9110 defines default TCP 443. For a non-AWS S3-compatible service confirm its own endpoint and listener; not a universal product requirement. Evidence review: vendor or protocol guidance supports the general conditional port/role; deployment applicability remains conditional.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown",
-    "owner": ""
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Nutanix Objects v4.0 SDK configuration"
   },
   {
     "diagnostics": "Check the approved configured endpoint and listener, sender configuration, transport and collector health.",
@@ -1029,26 +1029,10 @@
     "purpose": "HTTP Event Collector ingestion",
     "story": "Application event logging via HEC",
     "impact": "Application events may be delayed or lost depending on sender retry and buffering.",
-    "evidence": "https://help.splunk.com/en/splunk-enterprise/get-data-in/collect-http-event-data/set-up-and-use-http-event-collector-with-configuration-files",
-    "remarks": "Splunk Enterprise HEC default 8088; only if HEC is configured. Prefer approved HTTPS endpoint; a proxy may expose a different port. Evidence review: vendor guidance supports the general conditional port/role."
-  },
-  {
-    "diagnostics": "Check the approved configured endpoint and listener, sender configuration, transport and collector health.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown",
-    "owner": "",
-    "id": "H-074",
-    "source": "Syslog sender",
-    "destination": "Syslog collector",
-    "port": "514",
-    "protocol": "TCP",
-    "purpose": "TCP syslog forwarding",
-    "story": "Application or device event logging via configured TCP syslog",
-    "impact": "TCP syslog delivery may be interrupted.",
-    "evidence": "https://help.splunk.com/en/splunk-enterprise/splunk-validated-architectures/getting-data-in-forwarding-and-preprocessing/syslog-data-collection",
-    "remarks": "TCP listener port 514 is an example if explicitly configured, not a protocol default. Splunk documents TCP/UDP collection and discourages direct Splunk TCP/UDP input in production; use approved collector. Evidence review: conditional configured-port pattern."
+    "evidence": "https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
+    "remarks": "HEC default TCP 8088 on supported receiver; configured endpoint, token and TLS.",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Splunk Enterprise 10.6 port table"
   },
   {
     "id": "H-075",
@@ -1061,11 +1045,13 @@
     "impact": "Password change may fail; existing authentication may still work.",
     "diagnostics": "Check configured KDC, DNS, time and password-change error from the initiating client.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "When Kerberos password-change service is used; not every domain operation requires this.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-076",
@@ -1078,11 +1064,13 @@
     "impact": "Forest-wide directory lookups may fail.",
     "diagnostics": "Check configured Global Catalog discovery and listener; distinguish lookup from Kerberos login.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "If application/domain operation requires a Global Catalog; not a universal domain-join requirement.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-077",
@@ -1095,11 +1083,13 @@
     "impact": "Secure Global Catalog requests may fail.",
     "diagnostics": "Check GC endpoint, TLS trust and directory response.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Only if secure Global Catalog is configured.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-078",
@@ -1112,11 +1102,13 @@
     "impact": "Configured direct LDAPS queries may fail.",
     "diagnostics": "Check configured TLS listener, certificate chain/name and bind result.",
     "evidence": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts",
-    "remarks": "Only if a local application uses direct LDAPS; not required for all domain joins.",
+    "remarks": "Use only relevant AD role, operation and configured RPC range; GC and LDAPS optional; no blanket rule.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
   },
   {
     "id": "H-079",
@@ -1129,11 +1121,13 @@
     "impact": "Domain authentication may fail.",
     "diagnostics": "Check KDC discovery, time sync and Kerberos ticket errors.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "Direct AD integration with SSSD.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-080",
@@ -1146,11 +1140,13 @@
     "impact": "Domain discovery or directory lookup may fail.",
     "diagnostics": "Check SRV resolution, configured DC and LDAP query result.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "Direct AD integration with SSSD.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-081",
@@ -1163,11 +1159,13 @@
     "impact": "Password changes may fail.",
     "diagnostics": "Check password-change service and client error.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "When direct integration uses Kerberos password changes.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-082",
@@ -1180,11 +1178,13 @@
     "impact": "Forest-wide identity lookup may fail.",
     "diagnostics": "Check GC selection, DNS and directory response.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "When SSSD uses the AD identity provider.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-083",
@@ -1197,11 +1197,13 @@
     "impact": "Secure LDAP lookup may fail.",
     "diagnostics": "Check TLS trust, endpoint and bind result.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "Optional, only if direct LDAPS configured.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-084",
@@ -1214,11 +1216,13 @@
     "impact": "Secure forest-wide lookup may fail.",
     "diagnostics": "Check TLS trust, GC endpoint and query response.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "Optional, only if secure GC configured.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-085",
@@ -1231,232 +1235,13 @@
     "impact": "Applying domain group policy may fail.",
     "diagnostics": "Check DC discovery and access to configured policy shares.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/integrating_rhel_systems_directly_with_windows_active_directory/connecting-rhel-systems-directly-to-ad-using-sssd_integrating-rhel-systems-directly-with-active-directory",
-    "remarks": "If AD group policy access is required; confirm configured transport and actual client requirements.",
+    "remarks": "Only when direct domain integration is configured. GC/LDAPS/GPO applicability depends on setup; listed TCP is not every possible transport.",
     "source_zone": "Tenant",
     "destination_zone": "Shared service",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-086",
-    "source": "AAP execution node",
-    "destination": "NetBackup primary server API",
-    "port": "1556",
-    "protocol": "TCP",
-    "purpose": "Invoke NetBackup REST API",
-    "story": "Initiate backup or restore; query job status",
-    "impact": "API-driven backup or restore workflow may fail; existing native backup jobs may continue.",
-    "diagnostics": "Check task execution location, configured API URL and listener, TLS trust, authorization and NetBackup job response.",
-    "evidence": "https://www.veritas.com/support/en_US/doc/169433500-170849299-0/v131293727-170849299",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. NetBackup 11.1 documents a 1556 HTTPS REST interface for a vSphere plug-in and 443 for older variants; verify actual primary server API endpoint and version. Do not request both by default. This is an illustrative client pattern, not a verified Ansible integration.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-087",
-    "source": "AAP execution node",
-    "destination": "Tenable Security Center",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Invoke Security Center API",
-    "story": "Manage scans; retrieve findings or reports",
-    "impact": "API-driven scanning or report retrieval may fail; existing scheduled scans may continue.",
-    "diagnostics": "Check configured Security Center URL, HTTPS listener, API authorization and response.",
-    "evidence": "https://docs.tenable.com/security-center/Content/PortRequirements.htm",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. Default HTTPS API port documented by Tenable; confirm configured listener.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-088",
-    "source": "AAP execution node",
-    "destination": "Nessus Scanner",
-    "port": "8834",
-    "protocol": "TCP",
-    "purpose": "Invoke Nessus API directly",
-    "story": "Launch or query a scan through a scanner API",
-    "impact": "Direct scanner API automation may fail; scheduled scanning may continue.",
-    "diagnostics": "Check configured scanner listener, TLS, API access and scanner health.",
-    "evidence": "https://docs.tenable.com/nessus/Content/PortRequirements.htm",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. Only when direct scanner API is used, not if all operations use Security Center.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-089",
-    "source": "AAP execution node",
-    "destination": "CyberArk CCP",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Retrieve application credentials",
-    "story": "Credential retrieval for automated tasks",
-    "impact": "Jobs requiring fresh credentials may fail; existing authenticated sessions may continue.",
-    "diagnostics": "Check configured credential retrieval endpoint, TLS, application identity and authorized lookup.",
-    "evidence": "https://docs.tenable.com/nessus/Content/Host.htm",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. Conditional HTTPS CCP listener. Integration-vendor guidance documents a default; verify product/version. A platform credential lookup may originate from another component.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-090",
-    "source": "AAP execution node",
-    "destination": "GitLab API",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Invoke GitLab REST API",
-    "story": "Repository, pipeline and artifact metadata operations",
-    "impact": "Playbook tasks relying on GitLab API may fail; existing jobs may continue.",
-    "diagnostics": "Check configured GitLab URL, TLS trust, access scope and API response.",
-    "evidence": "https://docs.gitlab.com/api/rest/",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. HTTPS default, confirm configured URL; distinguish Git checkout and registry traffic.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-091",
-    "source": "AAP execution node",
-    "destination": "Nutanix Calm API",
-    "port": "9440",
-    "protocol": "TCP",
-    "purpose": "Invoke Calm blueprint or application API",
-    "story": "Optional application orchestration and lifecycle operations",
-    "impact": "Only playbook tasks calling Calm may fail; unrelated AAP and Calm workflows may continue.",
-    "diagnostics": "Check whether any task actually invokes Calm, configured Prism Central endpoint, API version, authentication and task result.",
-    "evidence": "https://www.nutanix.dev/lab_content/calm-api-lab/contents/api.html",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. Example Calm API uses Prism Central HTTPS 9440; optional integration only, no assertion it exists in any project.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-092",
-    "source": "AAP execution node",
-    "destination": "Nutanix Prism Central API",
-    "port": "9440",
-    "protocol": "TCP",
-    "purpose": "Invoke Prism Central API",
-    "story": "Virtual machine or infrastructure inventory and lifecycle operations",
-    "impact": "API-driven VM or inventory changes may fail; existing VMs may remain running.",
-    "diagnostics": "Check configured API endpoint, TLS, API version, permissions and operation response.",
-    "evidence": "https://www.nutanix.dev/lab_content/php-api-lab-v3/contents/intro.html",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. Default example; verify listener and product version.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-093",
-    "source": "AAP execution node",
-    "destination": "Nutanix Objects management API",
-    "port": "9440",
-    "protocol": "TCP",
-    "purpose": "Invoke Objects management API",
-    "story": "Object storage management operations",
-    "impact": "Management workflow may fail; separate object data access may continue.",
-    "diagnostics": "Check configured management endpoint and API response; distinguish S3 data endpoint.",
-    "evidence": "https://developers.nutanix.com/api/v1/sdk/namespaces/main/objects/versions/v4.0/languages/python/configuration.html",
-    "remarks": "Only if an integration task executes locally in the AAP execution environment; if delegated or remote, use the actual originating host. Objects v4 SDK example uses 9440; management API only, not the S3 data plane.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-094",
-    "source": "GitLab Runner",
-    "destination": "AAP platform gateway",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Invoke AAP gateway API from pipeline",
-    "story": "CI/CD-triggered automation job",
-    "impact": "Pipeline-triggered automation may fail; manual AAP launches may still work.",
-    "diagnostics": "Check actual runner execution context, configured gateway URL, TLS and API authorization.",
-    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/develop-assembly_controller_api_browsing_api",
-    "remarks": "Only if a CI job calls AAP; a server-side webhook has a different origin. AAP 2.6 gateway API uses configured HTTPS URL. https://docs.gitlab.com/ci/yaml/script/",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-095",
-    "source": "Nutanix Calm task runner",
-    "destination": "AAP platform gateway",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Invoke AAP gateway API from runbook",
-    "story": "Orchestration-triggered automation",
-    "impact": "Only Calm tasks invoking AAP may fail; unrelated runbooks may continue.",
-    "diagnostics": "Check actual HTTP/script execution endpoint, gateway listener and API response.",
-    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/develop-assembly_controller_api_browsing_api",
-    "remarks": "Optional REST call from a configured task; use actual execution endpoint, not necessarily the Calm server. AAP 2.6 gateway API uses configured HTTPS URL. https://www.nutanix.dev/docs/self-service-dsl/models/Runbooks/",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-096",
-    "source": "NGINX Plus reverse proxy",
-    "destination": "AAP platform gateway",
-    "port": "443",
-    "protocol": "TCP",
-    "purpose": "Proxy requests to AAP API",
-    "story": "API access through a configured reverse proxy",
-    "impact": "Requests through that proxy may fail; direct authorized API access may still work.",
-    "diagnostics": "Check upstream URL, proxy error, TLS and gateway response.",
-    "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/develop-assembly_controller_api_browsing_api",
-    "remarks": "Only when such an upstream is configured; use actual HTTPS listener and egress. https://github.com/nginx/documentation/blob/main/content/nginx/admin-guide/web-server/reverse-proxy.md",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-097",
-    "source": "NGINX Plus reverse proxy",
-    "destination": "Nutanix Calm API",
-    "port": "9440",
-    "protocol": "TCP",
-    "purpose": "Proxy requests to Calm API",
-    "story": "Application orchestration through a configured gateway",
-    "impact": "Proxied requests may fail; native Calm operations may continue.",
-    "diagnostics": "Check configured upstream URL, TLS, proxy status and API response.",
-    "evidence": "https://www.nutanix.dev/lab_content/calm-api-lab/contents/api.html",
-    "remarks": "Generic reverse proxy upstream example; confirm configured routing and actual listener.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-098",
-    "source": "NGINX Plus reverse proxy",
-    "destination": "Nutanix Prism Central API",
-    "port": "9440",
-    "protocol": "TCP",
-    "purpose": "Proxy requests to Prism Central API",
-    "story": "Infrastructure API access through a configured gateway",
-    "impact": "Proxied management requests may fail; existing infrastructure may continue.",
-    "diagnostics": "Check upstream endpoint, proxy error and API response.",
-    "evidence": "https://www.nutanix.dev/lab_content/php-api-lab-v3/contents/intro.html",
-    "remarks": "Generic optional proxy pattern; confirm actual upstream.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "RHEL 9 SSSD direct AD integration"
   },
   {
     "id": "H-099",
@@ -1469,11 +1254,13 @@
     "impact": "Execution node may become unavailable or jobs may be delayed or fail.",
     "diagnostics": "Check configured mesh peer, selected instance group, Receptor listener and node health.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented mesh listener default; only when this peer actually initiates the connection to the configured listener. Do not assume all paths or both directions are needed.",
+    "remarks": "TCP 27199, only configured initiator/listener pair; do not open both directions automatically.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Receptor mesh"
   },
   {
     "id": "H-100",
@@ -1486,11 +1273,13 @@
     "impact": "Execution node may become unavailable or jobs may be delayed or fail.",
     "diagnostics": "Check configured mesh peer, selected instance group, Receptor listener and node health.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented mesh listener default; only when this peer actually initiates the connection to the configured listener. Do not assume all paths or both directions are needed.",
+    "remarks": "TCP 27199, only configured initiator/listener pair; do not open both directions automatically.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Receptor mesh"
   },
   {
     "id": "H-101",
@@ -1503,11 +1292,13 @@
     "impact": "Execution node may become unavailable or jobs may be delayed or fail.",
     "diagnostics": "Check configured mesh peer, selected instance group, Receptor listener and node health.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented mesh listener default; only when this peer actually initiates the connection to the configured listener. Do not assume all paths or both directions are needed.",
+    "remarks": "TCP 27199, only configured initiator/listener pair; do not open both directions automatically.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Receptor mesh"
   },
   {
     "id": "H-102",
@@ -1520,11 +1311,13 @@
     "impact": "Execution node may become unavailable or jobs may be delayed or fail.",
     "diagnostics": "Check configured mesh peer, selected instance group, Receptor listener and node health.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented mesh listener default; only when this peer actually initiates the connection to the configured listener. Do not assume all paths or both directions are needed.",
+    "remarks": "TCP 27199, only configured initiator/listener pair; do not open both directions automatically.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Receptor mesh"
   },
   {
     "id": "H-103",
@@ -1537,11 +1330,13 @@
     "impact": "Affected component operations may fail; other platform functions may remain available.",
     "diagnostics": "Check actual database/cache placement, listener, service logs and authentication/TLS.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented port; only if separate configured service hosts and applicable deployment model. No cross-host firewall requirement for local services.",
+    "remarks": "TCP 5432 only if database runs separately and component uses that service; avoid opening local-only DB.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 database service"
   },
   {
     "id": "H-104",
@@ -1554,11 +1349,13 @@
     "impact": "Affected component operations may fail; other platform functions may remain available.",
     "diagnostics": "Check actual database/cache placement, listener, service logs and authentication/TLS.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented port; only if separate configured service hosts and applicable deployment model. No cross-host firewall requirement for local services.",
+    "remarks": "Component to configured Redis TCP 6379; cross-host only when separate; topology and TLS/configuration matter.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Redis network ports"
   },
   {
     "id": "H-105",
@@ -1571,11 +1368,13 @@
     "impact": "Affected component operations may fail; other platform functions may remain available.",
     "diagnostics": "Check actual database/cache placement, listener, service logs and authentication/TLS.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented port; only if separate configured service hosts and applicable deployment model. No cross-host firewall requirement for local services.",
+    "remarks": "Component to configured Redis TCP 6379; cross-host only when separate; topology and TLS/configuration matter.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Redis network ports"
   },
   {
     "id": "H-106",
@@ -1588,45 +1387,13 @@
     "impact": "Affected component operations may fail; other platform functions may remain available.",
     "diagnostics": "Check actual database/cache placement, listener, service logs and authentication/TLS.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "AAP 2.6 documented port; only if separate configured service hosts and applicable deployment model. No cross-host firewall requirement for local services.",
+    "remarks": "Component to configured Redis TCP 6379; cross-host only when separate; topology and TLS/configuration matter.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-107",
-    "source": "AAP execution node",
-    "destination": "Windows AD management host",
-    "port": "5986",
-    "protocol": "TCP",
-    "purpose": "Remote Windows management via WinRM HTTPS",
-    "story": "Run authorized directory administration tasks on a managed Windows host",
-    "impact": "Automation-driven account or group administration may fail; existing directory services may continue.",
-    "diagnostics": "Check actual WinRM target, configured listener and authentication; diagnose AD Web Services from Windows management host separately.",
-    "evidence": "https://docs.ansible.com/projects/ansible-core/devel/os_guide/windows_winrm.html",
-    "remarks": "Only when a playbook uses a delegated/remote Windows host and this configured listener; prefer approved encrypted transport. Do not confuse with direct LDAPS login.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
-  },
-  {
-    "id": "H-108",
-    "source": "AAP execution node",
-    "destination": "Windows AD management host",
-    "port": "5985",
-    "protocol": "TCP",
-    "purpose": "Remote Windows management via WinRM HTTP",
-    "story": "Run authorized directory administration tasks on a managed Windows host",
-    "impact": "Automation-driven account or group administration may fail; existing directory services may continue.",
-    "diagnostics": "Check actual WinRM target, configured listener and authentication; diagnose AD Web Services from Windows management host separately.",
-    "evidence": "https://docs.ansible.com/projects/ansible-core/devel/os_guide/windows_winrm.html",
-    "remarks": "Only when a playbook uses a delegated/remote Windows host and this configured listener; prefer approved encrypted transport. Do not confuse with direct LDAPS login.",
-    "source_zone": "",
-    "destination_zone": "",
-    "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "AAP 2.6 Redis network ports"
   },
   {
     "id": "H-109",
@@ -1638,11 +1405,13 @@
     "story": "Dispatch or monitor centrally managed scans",
     "impact": "Central scan orchestration may fail; independent scanner operations may continue.",
     "diagnostics": "Check configured scanner address, listener, TLS and scanner status.",
-    "evidence": "https://docs.tenable.com/security-center/Content/NessusScanners.htm",
-    "remarks": "Tenable documents default scanner listener; verify configured port and selected scanner.",
+    "evidence": "https://docs.tenable.com/security-center/6_9/Content/PortRequirements.htm",
+    "remarks": "SC outbound TCP 8834 to Tenable Nessus; confirm configured scanner role.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
-    "tenant_clearance": "Unknown"
+    "tenant_clearance": "Unknown",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Tenable Security Center 6.9"
   }
 ]

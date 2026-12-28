@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1 — Official-source quality gate
+- Tightened the bundled reference catalogue to first-party product evidence and explicit conditional scope.
+- Separated vendor-documented defaults from deployment approval; retained blank address fields and draft export safeguards.
+- Catalogue expansion frozen; vendor-supported conditional references only.
+
 ## 1.1 — Tenant checklist and PM export (review candidate)
 - Added 24 generic conditional AAP-related patterns: API caller/receiver roles, automation mesh and internal services, delegated Windows management and scanner orchestration. AAP execution checklist includes only candidate rows; actual task origin and API configuration must be confirmed.
 - Added 11 conditional Windows and RHEL direct AD-integration connections; 96 generic candidates, none deployment-approved.
