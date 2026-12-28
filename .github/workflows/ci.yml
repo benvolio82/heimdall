@@ -11,6 +11,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: node scripts/build.mjs
       - run: git diff --exit-code -- docs/index.html
       - run: node tests/core.mjs
+      - name: Chromium browser smoke test
+        run: node tests/browser.mjs

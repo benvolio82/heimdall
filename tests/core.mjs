@@ -30,6 +30,7 @@ const b=run("workbook(records.filter(r=>r.destination==='AD LDAPS service'))");
 const bytes=new Uint8Array(await b.arrayBuffer());
 assert.equal(bytes[0],0x50);assert.equal(bytes[1],0x4b);
 const raw=new TextDecoder().decode(bytes);
-assert(raw.includes('Draft Rules')&&raw.includes('DRAFT')&&raw.includes('Source IP/CIDR'));
+assert(raw.includes('Draft Rules')&&raw.includes('DRAFT')&&raw.includes('Source IP/CIDR')&&raw.includes('Affected function / story')&&raw.includes('If connection fails'));
+if(process.env.XLSX_TEST_PATH)fs.writeFileSync(process.env.XLSX_TEST_PATH,bytes);
 assert(records.length>0);
 console.log('PASS: catalogue structure, exact search, selection, validation gates, XLSX ZIP, no runtime network calls');
