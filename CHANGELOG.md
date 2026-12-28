@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.0 — Public preview (release candidate)
+## 1.1 — Tenant checklist and PM export (review candidate)
+- Added 11 conditional Windows and RHEL direct AD-integration connections; 72 generic candidates, none deployment-approved.
+- Added quick tenant VM checklist views with existing selections preserved; clarified optional agents, local logging, AD integration and WSUS paired metadata/content paths.
+- Improved tenant service diagnostics and graph/search scope wording.
+- Draft XLSX now opens on a concise PM Matrix, with Engineering Detail joined by stable rule ID and separate Instructions. Blank IP/CIDR fields only on PM Matrix.
+- New workbook layout requires native Microsoft Excel review; physical handset remains pending.
+
+## 1.0 — Public preview
 - Owner-authorized public preview, MIT license, 61 generic candidate connections.
 - Native Microsoft Excel and physical-phone checks remain pending; no live connection monitoring or real deployment approval.
 - No confidential project data or architecture is represented.

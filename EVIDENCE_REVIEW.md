@@ -33,3 +33,8 @@ Primary source links are in the corresponding catalogue entries. RFC 9110: https
 
 ## Generic logging extension
 Added two conditional application-level patterns: HEC TCP 8088 (documented Splunk Enterprise default) and configured TCP syslog 514 (example listener only, not a protocol default). Generic Universal Forwarder entries distinguish ingestion loss from deployment-app/configuration update loss; actual destinations are configured, not assumed. Splunk warns against direct TCP/UDP collection on Splunk in production; use an approved collector. The general catalogue now contains 61 candidates, with no actual project topology.
+
+## 1.1 tenant checklist review
+- Eleven conditional direct AD entries distinguish Windows password-change/GC/LDAPS and optional RHEL 9 SSSD integration. Microsoft AD firewall guidance and Red Hat RHEL 9 SSSD port table support the roles; not evidence any project uses them. DNS and NTP are already separate endpoint roles.
+- Updated WSUS metadata and content guidance per Microsoft TLS configuration. No new firewall requirement inferred for local Sysmon or audit collection.
+- 72 public generic candidates; no owner-approved requirements. Native Excel and exact deployment applicability remain pending.
