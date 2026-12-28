@@ -1,0 +1,16 @@
+name: Validate public reference
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/build.mjs
+      - run: git diff --exit-code -- docs/index.html
+      - run: node tests/core.mjs
