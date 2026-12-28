@@ -25,7 +25,7 @@ try{
  await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
  await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});
- await until(()=>evaluate("document.querySelector('#count')?.textContent==='59'"));
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='61'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),3);
  await evaluate("document.querySelector('#selectVisible').click()");

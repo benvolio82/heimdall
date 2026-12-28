@@ -11,3 +11,10 @@
 - Reviewed primary-source evidence for the initial catalogue; distinguished general role/port support from conventional defaults needing further verification.
 - Tightened references for AAP remote execution, gateway LDAPS and external PostgreSQL, SEP and Tenable.
 - Added browser smoke test to validation-only CI, including offline file navigation and Excel download; native Excel application behavior remains a separate check.
+
+### Second-pass evidence review
+- Addressed all 15 remaining general evidence candidates using product, integration-vendor or protocol sources; 59 candidate entries remain, none approved for a real deployment.
+- Added explicit version/configuration qualifiers for Objects management, S3-compatible data access, NTP, DNF, GitLab, CCP and Splunk.
+- Draft Excel export now includes affected function/story and possible first-level failure impact, plus additional space for conditions. Source/destination IP fields remain blank.
+- Added optional generic HEC and configured TCP syslog patterns, 61 candidates total. Differentiated Universal Forwarder data forwarding from deployment server configuration updates.
+- Verified exported draft workbook using a LibreOffice XLSX round-trip; Microsoft Excel remains untested.
