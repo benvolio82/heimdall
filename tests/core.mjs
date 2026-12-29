@@ -68,3 +68,35 @@ assert(run("$('dependencyList').children.some(x=>x.tagName==='BUTTON')"));
 run("$('dependencyList').children.find(x=>x.tagName==='BUTTON').onclick()");
 assert.notEqual(run('focus'),'AAP execution node');
 console.log('PASS: dependency list renders and peer navigation updates focus');
+
+// Impact is a read-only hypothesis, independent of visible connection filters.
+assert(run("impactPaths(records,'AAP PostgreSQL').incoming.some(r=>r.id==='H-054')"));
+assert(run("impactPaths(records,'AAP PostgreSQL').paths.some(p=>p.client==='API client'&&p.via==='AAP platform gateway')"));
+assert(run("impactPaths(records,'AAP PostgreSQL').paths.every(p=>p.unconfirmed)"));
+assert.equal(run("impactPaths([], 'AAP PostgreSQL').paths.length"),0);
+assert.equal(run("impactPaths(records,'missing').incoming.length"),0);
+const fixture=[
+ {id:'f1',source:'Middle',source_zone:'A',destination:'Target',destination_zone:'T'},
+ {id:'f2',source:'Middle',source_zone:'A',destination:'Target',destination_zone:'T'},
+ {id:'f3',source:'Caller',source_zone:'C',destination:'Middle',destination_zone:'A'},
+ {id:'f4',source:'Caller',source_zone:'C',destination:'Middle',destination_zone:'A'},
+ {id:'f5',source:'Wrong zone',source_zone:'D',destination:'Middle',destination_zone:'B'},
+ {id:'f6',source:'Target',source_zone:'T',destination:'Middle',destination_zone:'A'},
+ {id:'f7',source:'Middle',source_zone:'A',destination:'Middle',destination_zone:'A'}
+];
+ctx.fixture=fixture;
+assert.equal(run("impactPaths(fixture,'Target').incoming.length"),2);
+assert.equal(run("impactPaths(fixture,'Target').outgoing.length"),1);
+assert.equal(run("impactPaths(fixture,'Target').paths.length"),1);
+assert.equal(run("impactPaths(fixture,'Target').paths[0].client"),'Caller');
+assert.equal(run("impactPaths(fixture,'Target').paths[0].first.length"),2);
+assert.equal(run("impactPaths(fixture,'Target').paths[0].second.length"),2);
+assert.equal(run("impactPaths(fixture,'Target').paths[0].unconfirmed"),false);
+assert.equal(run("impactPaths(fixture,'Target',0).capped"),true);
+assert.equal(run("impactPaths([{...fixture[0],source_zone:''},{...fixture[2],destination_zone:''}],'Target').paths[0].unconfirmed"),true);
+assert.equal(run("impactPaths([{...fixture[0],source_zone:''},fixture[2]],'Target').paths.length"),0);
+run("focus='AAP PostgreSQL';$('search').value='unrelated';$('impactPanel').open=true;redraw()");
+assert.equal(run("$('impactFocus').textContent"),'AAP PostgreSQL');
+assert(run("$('impactResults').children.length>=4"));
+assert.equal(run("records.length"),96);
+console.log('PASS: impact incoming/outgoing, two-step paths, deduplication, cycle and zone isolation, unknown-zone caveat, empty/capped results, filter independence');

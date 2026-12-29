@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3 — Potential impact analysis (review candidate)
+- Separate incoming and outgoing connection impact and bounded, deduplicated two-step paths.
+- Match intermediate role and zone, flag unknown zone continuity and suppress cycles involving the focus component.
+- No confirmed outage or causal impact asserted; no catalogue or export changes.
+
+
 ## 1.1 — Official-source quality gate (private review candidate)
 - Tightened the bundled reference catalogue to first-party product evidence and explicit conditional scope.
 - Separated vendor-documented defaults from deployment approval; retained blank address fields and draft export safeguards.

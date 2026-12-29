@@ -51,6 +51,13 @@ try{
  const peer=await evaluate("document.querySelector('#dependencyList button').firstChild.textContent.slice(2)");
  await evaluate("document.querySelector('#dependencyList button').click()");
  assert.equal(await evaluate("document.querySelector('#focus').value"),peer);
+ await evaluate("document.querySelector('#focus').value='AAP PostgreSQL';document.querySelector('#focus').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#impactPanel summary').click()");
+ await until(()=>evaluate("document.querySelector('#impactResults')?.textContent.includes('API client → AAP platform gateway → AAP PostgreSQL')"));
+ assert(await evaluate("document.querySelector('#impactFocus').textContent==='AAP PostgreSQL'"));
+ assert(await evaluate("document.querySelector('#impactResults').textContent.includes('No cascading impact established.')"));
+ await evaluate("document.querySelectorAll('#impactResults details')[2].querySelector('summary').click()");
+ assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Impact panel mobile overflow');
+ await evaluate("document.querySelector('#impactPanel summary').click()");
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
 }finally{if(ws)ws.close();child.kill();await sleep(300);await rm(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100})}

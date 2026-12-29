@@ -10,3 +10,9 @@
 - [ ] Verify GitHub Pages deployment, live URL and rollback baseline.
 
 Public references are conditional candidates, not actual approved firewall rules. No confidential deployment records or private audit files belong in this repository. Local Chromium could not establish the debugging connection in the review environment; browser validation remains pending. Production remains v1.1 until separately approved.
+
+## v1.3 functional candidate
+- [ ] Validate direct incoming/outgoing and two-step paths, cycles, mismatched zones, missing zones, duplicate ports, empty packs and unchanged v1.2 functionality.
+- [ ] Exact-head CI and browser smoke tests.
+- [ ] Owner approval for production; v1.2 rollback preserved.
+Native Excel and additional export generation remain deferred; no export changes in this candidate.
