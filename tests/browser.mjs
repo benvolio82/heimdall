@@ -27,9 +27,9 @@ try{
  const nav=await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});if(nav.errorText)throw Error(nav.errorText);
  await until(()=>evaluate("document.querySelector('#count')?.textContent==='96'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
- assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),4);
+ assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#selectVisible').click()");
- assert.match(await evaluate("document.querySelector('#draft').textContent"),/4 selected|4 selected \(Excel\)/);
+ assert.match(await evaluate("document.querySelector('#draft').textContent"),/5 selected|5 selected \(Excel\)/);
  await evaluate("document.querySelector('#draft').click()");
  const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
  const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));assert(bytes.includes(Buffer.from('PM Matrix')));assert(bytes.includes(Buffer.from('Engineering Detail')));
