@@ -42,11 +42,19 @@ try{
  assert.equal(allBytes.subarray(0,2).toString(),'PK');
  const allXml=allBytes.toString('utf8');
  for(const r of catalogue) assert(allXml.includes('>'+r.id+'</t>'),'Missing catalogue record '+r.id);
- assert(allXml.includes('DRAFT')&&allXml.includes('Source IP/CIDR'));
+ assert(allXml.includes('DRAFT')&&allXml.includes('Source IP/CIDR')&&allXml.includes('Use Case')&&allXml.includes('VM Creation'));
  assert.equal(await evaluate("document.querySelector('#draft').textContent"),'Export 5 selected (Excel)');
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#clearSelection').click()");
  assert.equal(await evaluate("document.querySelector('#draft').disabled"),true);
+ await evaluate("document.querySelector('#search').value='Windows tenant VM NXDOMAIN';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
+ assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),1);
+ assert(await evaluate("document.querySelector('#details').textContent.includes('configured resolver')"));
+ assert(await evaluate("document.querySelector('#details').textContent.includes('not proof')"));
+ await evaluate("document.querySelector('#search').value='RHEL tenant VM SSH connection timed out';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
+ assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),1);
+ assert(await evaluate("document.querySelector('#details').textContent.includes('Timeout') || document.querySelector('#details').textContent.includes('timeout')"));
+ assert(await evaluate("document.querySelector('#details').textContent.includes('not proof of a firewall block')"));
  await evaluate("document.querySelector('#rhelChecklist').click()");
  assert.equal(await evaluate("document.querySelector('#focus').value"),'RHEL tenant VM');
  assert(await evaluate("document.querySelector('#checklistNote').textContent.includes('SSSD')"));
@@ -71,6 +79,13 @@ try{
  await evaluate("document.querySelectorAll('#impactResults details')[2].querySelector('summary').click()");
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Impact panel mobile overflow');
  await evaluate("document.querySelector('#impactPanel summary').click()");
+ await evaluate("document.querySelector('#search').value='GitLab Runner x509';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
+ assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),1);
+ assert(await evaluate("document.querySelector('#details').textContent.includes('certificate signed by unknown authority')"));
+ assert(await evaluate("document.querySelector('#details').textContent.includes('5 · Escalate')"));
+ await evaluate("document.querySelector('#details .diag-more summary').click()");
+ assert(await evaluate("document.querySelector('#details .diag-more').open"));
+ assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Diagnosis mobile overflow');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
 }finally{if(ws)ws.close();child.kill();await sleep(300);await rm(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100})}

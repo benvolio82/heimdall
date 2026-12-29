@@ -1,5 +1,5 @@
 # Heimdall
-Infrastructure dependency intelligence — v1.4 export-all candidate. Production remains v1.3 (96 conditional patterns).
+Infrastructure dependency intelligence — v1.5 engineering diagnosis candidate. Production release record: [v1.4](https://github.com/benvolio82/heimdall/pull/5), 96 conditional patterns.
 
 Heimdall helps engineers learn common infrastructure connections, search product roles and ports, and export a draft firewall matrix. Quick Windows, RHEL VM and AAP execution checklists include conditional rows; select only applicable connections. AAP examples are conditional; actual execution environment or delegated task origin and configured endpoints must be confirmed. The draft workbook has a PM Matrix with blank address fields, Engineering Detail joined by rule ID, and Instructions. It is a generic knowledge base, not an architecture inventory, scanning service or approval authority.
 
@@ -34,3 +34,8 @@ Select a component and expand Potential impact analysis. Incoming and outgoing c
 
 ### v1.4 — export all rules
 Use Export all rules (Excel) to include every connection in the current pack, independent of focus, filters or selected rules. The existing selected export and verified-only CSV are unchanged. All-rule export uses the same draft workbook, blank IP fields and approval safeguards; it does not approve or alter any record.
+
+### v1.5 — engineering diagnosis (candidate)
+Search the existing register by product, port, possible use case or a generic error phrase/code (e.g. `Windows tenant VM NXDOMAIN`, `AAP execution node WinRM Read timed out`, `GitLab Runner x509`, `18456`). Error matches open Impact & Diagnosis; the five short sections cover impact, source-backed example, first check from the initiating component, interpretation and escalation. Advanced references remain expandable. Generic socket errors are not guaranteed product-specific logs. Unlisted errors are not ruled out; never paste confidential logs or actual host identifiers in the public instance.
+
+All 96 existing connections have one or more generic planning labels (VM Creation, Day-2, Platform Operations, Supporting Services). Imported/edited connections whose reference identity changes are unclassified until assessed locally; labels never approve connectivity. The existing selected/all draft workbook and verified-only CSV add Use Case, without changing grouping or eligibility. Grouped rows show the union of contributing labels; individual Engineering Detail rows retain each record. No catalogue expansion, new button, AI integration, new runtime requests or actual topology. Native Excel/physical-device checks remain separate.
