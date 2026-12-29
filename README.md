@@ -1,5 +1,5 @@
 # Heimdall
-Infrastructure dependency intelligence — v1.3 public reference impact preview candidate. Production remains v1.2 (96 conditional patterns).
+Infrastructure dependency intelligence — v1.4 export-all candidate. Production remains v1.3 (96 conditional patterns).
 
 Heimdall helps engineers learn common infrastructure connections, search product roles and ports, and export a draft firewall matrix. Quick Windows, RHEL VM and AAP execution checklists include conditional rows; select only applicable connections. AAP examples are conditional; actual execution environment or delegated task origin and configured endpoints must be confirmed. The draft workbook has a PM Matrix with blank address fields, Engineering Detail joined by rule ID, and Instructions. It is a generic knowledge base, not an architecture inventory, scanning service or approval authority.
 
@@ -31,3 +31,6 @@ On narrow screens the dependency map becomes a scrollable list of direct peers w
 
 ### v1.3 — potential impact paths
 Select a component and expand Potential impact analysis. Incoming and outgoing connections are shown separately; at most 60 possible two-step role-and-zone paths are listed. The analysis uses the entire current pack, not active search filters. Unknown zones are labelled unconfirmed; different zones are not bridged. Paths are illustrative hypotheses, not proven causal dependencies. No new catalogue rows or export changes.
+
+### v1.4 — export all rules
+Use Export all rules (Excel) to include every connection in the current pack, independent of focus, filters or selected rules. The existing selected export and verified-only CSV are unchanged. All-rule export uses the same draft workbook, blank IP fields and approval safeguards; it does not approve or alter any record.

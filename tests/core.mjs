@@ -100,3 +100,19 @@ assert.equal(run("$('impactFocus').textContent"),'AAP PostgreSQL');
 assert(run("$('impactResults').children.length>=4"));
 assert.equal(run("records.length"),96);
 console.log('PASS: impact incoming/outgoing, two-step paths, deduplication, cycle and zone isolation, unknown-zone caveat, empty/capped results, filter independence');
+
+// Export all is independent of focus, filtered results and chosen rows.
+run("$('search').value='636';$('status').value='';redraw();chosen.clear();$('selectVisible').onclick()");
+assert.equal(run('chosen.size'),5);
+assert.equal(run("$('draftAll').textContent"),'Export all 96 rules (Excel)');
+assert.equal(run("$('draftAll').disabled"),false);
+run('globalThis.exported=[];exportDraft=(rs,filename)=>exported.push({ids:rs.map(r=>r.id),filename});$("draftAll").onclick();$("draft").onclick()');
+assert.equal(run('exported[0].ids.length'),96);
+assert.equal(run('new Set(exported[0].ids).size'),96);
+assert.equal(run('exported[1].ids.length'),5);
+assert.equal(run('chosen.size'),5);
+assert.equal(run('records.filter(eligible).length'),0);
+run('records=[];redraw()');
+assert.equal(run("$('draftAll').disabled"),true);
+assert.equal(run("$('draft').disabled"),true);
+console.log('PASS: export all ignores filters, preserves selections and disables for empty packs');
