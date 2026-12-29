@@ -33,6 +33,18 @@ try{
  await evaluate("document.querySelector('#draft').click()");
  const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
  const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));assert(bytes.includes(Buffer.from('PM Matrix')));assert(bytes.includes(Buffer.from('Engineering Detail')));
+ assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 96 rules (Excel)');
+ await evaluate("document.querySelector('#draftAll').click()");
+ const allFilename='Heimdall_All_Rules_Draft_Firewall_Matrix.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(allFilename));
+ const allBytes=await readFile(join(tmp,allFilename));
+ const catalogue=JSON.parse(await readFile(join(root,'src/catalogue.json'),'utf8'));
+ assert.equal(allBytes.subarray(0,2).toString(),'PK');
+ const allXml=allBytes.toString('utf8');
+ for(const r of catalogue) assert(allXml.includes('>'+r.id+'</t>'),'Missing catalogue record '+r.id);
+ assert(allXml.includes('DRAFT')&&allXml.includes('Source IP/CIDR'));
+ assert.equal(await evaluate("document.querySelector('#draft').textContent"),'Export 5 selected (Excel)');
+ assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#clearSelection').click()");
  assert.equal(await evaluate("document.querySelector('#draft').disabled"),true);
  await evaluate("document.querySelector('#rhelChecklist').click()");
@@ -45,6 +57,7 @@ try{
  assert(await evaluate("document.querySelector('#rows').textContent.includes('Windows tenant VM')"));
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
+ assert(await evaluate("document.querySelector('#draftAll').getBoundingClientRect().width>0"));
  assert(await evaluate("getComputedStyle(document.querySelector('#graph')).display==='none'"));
  assert(await evaluate("getComputedStyle(document.querySelector('#dependencyList')).display!=='none'"));
  assert(await evaluate("document.querySelectorAll('#dependencyList button').length>0"));

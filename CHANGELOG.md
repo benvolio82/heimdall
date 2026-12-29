@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4 — Export all rules (review candidate)
+- One-click draft Excel export of every connection in the current pack, with the count shown.
+- Independent of active filters or selected rules; selected export and verified-only CSV preserved.
+- Reuses the existing workbook generator; no new catalogue records or format changes.
+
 ## 1.3 — Potential impact analysis (review candidate)
 - Separate incoming and outgoing connection impact and bounded, deduplicated two-step paths.
 - Match intermediate role and zone, flag unknown zone continuity and suppress cycles involving the focus component.
