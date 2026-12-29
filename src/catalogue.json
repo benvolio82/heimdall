@@ -16,7 +16,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Windows Server AD/DNS"
+    "evidence_scope": "Windows Server AD/DNS",
+    "requirement": "Conditional"
   },
   {
     "id": "H-002",
@@ -35,7 +36,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Time service"
+    "evidence_scope": "Microsoft Windows Time service",
+    "requirement": "Conditional"
   },
   {
     "id": "H-003",
@@ -54,7 +56,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "EDR all server/sensor versions per KB 287336"
+    "evidence_scope": "EDR all server/sensor versions per KB 287336",
+    "requirement": "Conditional"
   },
   {
     "id": "H-004",
@@ -73,7 +76,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316",
+    "requirement": "Conditional"
   },
   {
     "id": "H-005",
@@ -92,7 +96,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316",
+    "requirement": "Conditional"
   },
   {
     "id": "H-006",
@@ -111,7 +116,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Tenable SC 6.8.x guide, Tenable Agent"
+    "evidence_scope": "Tenable SC 6.8.x guide, Tenable Agent",
+    "requirement": "Conditional"
   },
   {
     "id": "H-007",
@@ -130,7 +136,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-008",
@@ -149,7 +156,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-009",
@@ -168,7 +176,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "SolarWinds Platform main poller, agent-initiated mode"
+    "evidence_scope": "SolarWinds Platform main poller, agent-initiated mode",
+    "requirement": "Conditional"
   },
   {
     "id": "H-010",
@@ -187,7 +196,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "SolarWinds Platform main poller, server-initiated mode"
+    "evidence_scope": "SolarWinds Platform main poller, server-initiated mode",
+    "requirement": "Conditional"
   },
   {
     "id": "H-011",
@@ -206,7 +216,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 direct AD/SSSD integration"
+    "evidence_scope": "RHEL 9 direct AD/SSSD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-012",
@@ -225,7 +236,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 direct AD/SSSD integration"
+    "evidence_scope": "RHEL 9 direct AD/SSSD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-013",
@@ -244,7 +256,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "EDR all server/sensor versions per KB 287336"
+    "evidence_scope": "EDR all server/sensor versions per KB 287336",
+    "requirement": "Conditional"
   },
   {
     "id": "H-014",
@@ -263,7 +276,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316",
+    "requirement": "Conditional"
   },
   {
     "id": "H-015",
@@ -282,7 +296,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316"
+    "evidence_scope": "Broadcom SEP endpoint client, Windows/Linux KB 151316",
+    "requirement": "Conditional"
   },
   {
     "id": "H-016",
@@ -301,7 +316,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Tenable SC 6.8.x guide, Tenable Agent"
+    "evidence_scope": "Tenable SC 6.8.x guide, Tenable Agent",
+    "requirement": "Conditional"
   },
   {
     "id": "H-017",
@@ -320,7 +336,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-018",
@@ -339,7 +356,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table"
+    "evidence_scope": "Universal Forwarder 9.2 configuration + Splunk Enterprise 10.6 port table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-019",
@@ -358,7 +376,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "SolarWinds Platform main poller, agent-initiated mode"
+    "evidence_scope": "SolarWinds Platform main poller, agent-initiated mode",
+    "requirement": "Conditional"
   },
   {
     "id": "H-020",
@@ -377,7 +396,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "SolarWinds Platform main poller, server-initiated mode"
+    "evidence_scope": "SolarWinds Platform main poller, server-initiated mode",
+    "requirement": "Conditional"
   },
   {
     "id": "H-021",
@@ -396,7 +416,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-022",
@@ -415,7 +436,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-023",
@@ -434,7 +456,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-024",
@@ -453,7 +476,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-025",
@@ -472,7 +496,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-026",
@@ -491,7 +516,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server WSUS deployment"
+    "evidence_scope": "Microsoft Windows Server WSUS deployment",
+    "requirement": "Conditional"
   },
   {
     "id": "H-027",
@@ -510,7 +536,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server WSUS deployment"
+    "evidence_scope": "Microsoft Windows Server WSUS deployment",
+    "requirement": "Conditional"
   },
   {
     "id": "H-028",
@@ -529,7 +556,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Red Hat verified KB 117643 (RHEL 5–9), RHEL 9 Apache TCP listener documentation"
+    "evidence_scope": "Red Hat verified KB 117643 (RHEL 5–9), RHEL 9 Apache TCP listener documentation",
+    "requirement": "Conditional"
   },
   {
     "id": "H-029",
@@ -548,7 +576,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Red Hat verified KB 117643 (RHEL 5–9), RHEL 9 Apache TCP listener documentation"
+    "evidence_scope": "Red Hat verified KB 117643 (RHEL 5–9), RHEL 9 Apache TCP listener documentation",
+    "requirement": "Conditional"
   },
   {
     "id": "H-030",
@@ -567,7 +596,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Windows connectivity"
+    "evidence_scope": "AAP 2.6 Windows connectivity",
+    "requirement": "Conditional"
   },
   {
     "id": "H-031",
@@ -586,7 +616,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Windows connectivity"
+    "evidence_scope": "AAP 2.6 Windows connectivity",
+    "requirement": "Conditional"
   },
   {
     "id": "H-032",
@@ -605,7 +636,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Ansible connection plugins"
+    "evidence_scope": "Ansible connection plugins",
+    "requirement": "Conditional"
   },
   {
     "id": "H-033",
@@ -624,7 +656,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft AD domain/trust firewall guidance"
+    "evidence_scope": "Microsoft AD domain/trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-034",
@@ -643,7 +676,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 network ports table"
+    "evidence_scope": "AAP 2.6 network ports table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-035",
@@ -656,13 +690,14 @@
     "impact": "Repository and pipeline API operations may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.gitlab.com/omnibus/settings/ssl/",
-    "remarks": "Generic API client to configured GitLab HTTPS endpoint; default 443, not a fixed port or specific integration. REST API: https://docs.gitlab.com/api/rest/",
+    "remarks": "Generic API client to configured GitLab HTTPS endpoint; default 443, not a fixed port or specific integration. REST API: https://docs.gitlab.com/api/rest/ Illustrative use case: an automation job may call the GitLab REST API. Confirm actual initiating host and permissions; not a deployment assertion.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "GitLab Linux package HTTPS configuration"
+    "evidence_scope": "GitLab Linux package HTTPS configuration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-037",
@@ -681,7 +716,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Tenable Nessus port requirements"
+    "evidence_scope": "Tenable Nessus port requirements",
+    "requirement": "Conditional"
   },
   {
     "id": "H-038",
@@ -694,13 +730,14 @@
     "impact": "Security Center API operations may fail or be degraded.",
     "diagnostics": "From the actual initiating component, verify the configured endpoint, network path, listener and application response using approved checks.",
     "evidence": "https://docs.tenable.com/security-center/6_9/Content/PortRequirements.htm",
-    "remarks": "Inbound TCP 443 explicitly includes API interaction.",
+    "remarks": "Inbound TCP 443 explicitly includes API interaction. Illustrative use case: an automation job may query security findings through the API. Confirm actual initiating host and permissions; not a deployment assertion.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Tenable Security Center 6.9"
+    "evidence_scope": "Tenable Security Center 6.9",
+    "requirement": "Conditional"
   },
   {
     "id": "H-051",
@@ -719,7 +756,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 container installation network ports"
+    "evidence_scope": "AAP 2.6 container installation network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-052",
@@ -738,7 +776,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 container installation network ports"
+    "evidence_scope": "AAP 2.6 container installation network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-053",
@@ -757,7 +796,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 container installation network ports"
+    "evidence_scope": "AAP 2.6 container installation network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-054",
@@ -776,7 +816,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 database service"
+    "evidence_scope": "AAP 2.6 database service",
+    "requirement": "Conditional"
   },
   {
     "id": "H-055",
@@ -795,7 +836,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 container growth topology"
+    "evidence_scope": "AAP 2.6 container growth topology",
+    "requirement": "Conditional"
   },
   {
     "id": "H-056",
@@ -814,7 +856,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Redis network ports"
+    "evidence_scope": "AAP 2.6 Redis network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-057",
@@ -833,7 +876,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 database service"
+    "evidence_scope": "AAP 2.6 database service",
+    "requirement": "Conditional"
   },
   {
     "id": "H-058",
@@ -852,7 +896,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "GitLab LDAP integration documentation"
+    "evidence_scope": "GitLab LDAP integration documentation",
+    "requirement": "Conditional"
   },
   {
     "id": "H-061",
@@ -872,7 +917,8 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "GitLab Runner registration / GitLab HTTPS configuration"
+    "evidence_scope": "GitLab Runner registration / GitLab HTTPS configuration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-062",
@@ -885,14 +931,15 @@
     "impact": "Invoke automation API may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
     "evidence": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols",
-    "remarks": "Generic client reaches configured gateway/ingress HTTPS entry; do not assume bypass of load balancer.",
+    "remarks": "Generic client reaches configured gateway/ingress HTTPS entry; do not assume bypass of load balancer. Illustrative use case: a CI job may trigger automation through the configured gateway; a reverse proxy may front the endpoint if configured. Confirm actual initiating host and permissions; not a deployment assertion.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 configured HTTPS platform entry"
+    "evidence_scope": "AAP 2.6 configured HTTPS platform entry",
+    "requirement": "Conditional"
   },
   {
     "id": "H-063",
@@ -912,7 +959,8 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft AD DS firewall guidance"
+    "evidence_scope": "Microsoft AD DS firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-064",
@@ -932,7 +980,8 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft AD DS firewall guidance"
+    "evidence_scope": "Microsoft AD DS firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-066",
@@ -952,7 +1001,8 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "OCP 4.20 installation documentation"
+    "evidence_scope": "OCP 4.20 installation documentation",
+    "requirement": "Conditional"
   },
   {
     "id": "H-067",
@@ -972,7 +1022,8 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Splunk Enterprise 10.6 port table"
+    "evidence_scope": "Splunk Enterprise 10.6 port table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-070",
@@ -985,14 +1036,15 @@
     "impact": "Prism API operations may be interrupted.",
     "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
     "evidence": "https://www.nutanix.dev/lab_content/python-api-lab/contents/intro.html",
-    "remarks": "Vendor example uses HTTPS 9440; confirm API generation and actual configured endpoint.",
+    "remarks": "Vendor example uses HTTPS 9440; confirm API generation and actual configured endpoint. Illustrative use case: an automation job may query infrastructure inventory. Confirm actual initiating host and permissions; not a deployment assertion.",
     "source_zone": "",
     "destination_zone": "",
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Nutanix Prism REST API vendor lab"
+    "evidence_scope": "Nutanix Prism REST API vendor lab",
+    "requirement": "Conditional"
   },
   {
     "id": "H-071",
@@ -1012,7 +1064,8 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Nutanix Objects v4.0 SDK configuration"
+    "evidence_scope": "Nutanix Objects v4.0 SDK configuration",
+    "requirement": "Conditional"
   },
   {
     "diagnostics": "Check the approved configured endpoint and listener, sender configuration, transport and collector health.",
@@ -1032,7 +1085,8 @@
     "evidence": "https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
     "remarks": "HEC default TCP 8088 on supported receiver; configured endpoint, token and TLS.",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Splunk Enterprise 10.6 port table"
+    "evidence_scope": "Splunk Enterprise 10.6 port table",
+    "requirement": "Conditional"
   },
   {
     "id": "H-075",
@@ -1051,7 +1105,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-076",
@@ -1070,7 +1125,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-077",
@@ -1089,7 +1145,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-078",
@@ -1108,7 +1165,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance"
+    "evidence_scope": "Microsoft Windows Server AD domain and trust firewall guidance",
+    "requirement": "Conditional"
   },
   {
     "id": "H-079",
@@ -1127,7 +1185,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-080",
@@ -1146,7 +1205,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-081",
@@ -1165,7 +1225,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-082",
@@ -1184,7 +1245,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-083",
@@ -1203,7 +1265,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-084",
@@ -1222,7 +1285,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-085",
@@ -1241,7 +1305,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "RHEL 9 SSSD direct AD integration"
+    "evidence_scope": "RHEL 9 SSSD direct AD integration",
+    "requirement": "Conditional"
   },
   {
     "id": "H-099",
@@ -1260,7 +1325,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Receptor mesh"
+    "evidence_scope": "AAP 2.6 Receptor mesh",
+    "requirement": "Conditional"
   },
   {
     "id": "H-100",
@@ -1279,7 +1345,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Receptor mesh"
+    "evidence_scope": "AAP 2.6 Receptor mesh",
+    "requirement": "Conditional"
   },
   {
     "id": "H-101",
@@ -1298,7 +1365,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Receptor mesh"
+    "evidence_scope": "AAP 2.6 Receptor mesh",
+    "requirement": "Conditional"
   },
   {
     "id": "H-102",
@@ -1317,7 +1385,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Receptor mesh"
+    "evidence_scope": "AAP 2.6 Receptor mesh",
+    "requirement": "Conditional"
   },
   {
     "id": "H-103",
@@ -1336,7 +1405,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 database service"
+    "evidence_scope": "AAP 2.6 database service",
+    "requirement": "Conditional"
   },
   {
     "id": "H-104",
@@ -1355,7 +1425,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Redis network ports"
+    "evidence_scope": "AAP 2.6 Redis network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-105",
@@ -1374,7 +1445,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Redis network ports"
+    "evidence_scope": "AAP 2.6 Redis network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-106",
@@ -1393,7 +1465,8 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "AAP 2.6 Redis network ports"
+    "evidence_scope": "AAP 2.6 Redis network ports",
+    "requirement": "Conditional"
   },
   {
     "id": "H-109",
@@ -1412,6 +1485,469 @@
     "confidence": "Candidate",
     "tenant_clearance": "Unknown",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Tenable Security Center 6.9"
+    "evidence_scope": "Tenable Security Center 6.9",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-068",
+    "source": "Syslog sender",
+    "destination": "TLS syslog collector",
+    "port": "6514",
+    "protocol": "TCP",
+    "purpose": "Secure syslog forwarding",
+    "story": "Secure syslog forwarding",
+    "impact": "Secure syslog forwarding may be interrupted.",
+    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
+    "evidence": "https://www.rfc-editor.org/rfc/rfc5425",
+    "remarks": "Generic protocol example only; confirm configured receiver, transport and applicability.",
+    "source_zone": "Configured client",
+    "destination_zone": "Configured receiver",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Protocol standard",
+    "evidence_scope": "RFC 5425: TLS transport for syslog",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-069",
+    "source": "Syslog sender",
+    "destination": "Syslog collector",
+    "port": "514",
+    "protocol": "UDP",
+    "purpose": "Syslog forwarding",
+    "story": "Syslog forwarding",
+    "impact": "Syslog forwarding may be interrupted.",
+    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
+    "evidence": "https://www.rfc-editor.org/rfc/rfc5426",
+    "remarks": "Generic protocol example only; confirm configured receiver, transport and applicability.",
+    "source_zone": "Configured client",
+    "destination_zone": "Configured receiver",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Protocol standard",
+    "evidence_scope": "RFC 5426: UDP transport for syslog",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-110",
+    "source": "API client",
+    "destination": "Nutanix Calm API",
+    "port": "9440",
+    "protocol": "TCP",
+    "purpose": "Call Calm API",
+    "story": "Call Calm API",
+    "impact": "Call Calm API may fail.",
+    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
+    "evidence": "https://www.nutanix.dev/lab_content/calm-api-lab/contents/api.html",
+    "remarks": "Conditional vendor endpoint example. Confirm actual version, interface and configured port. An automation job may act as a generic API client if supported; not a deployment assertion.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Vendor Calm API lab endpoint example; verify release and configured listener",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-111",
+    "source": "API client",
+    "destination": "NetBackup primary server API",
+    "port": "1556",
+    "protocol": "TCP",
+    "purpose": "Call supported NetBackup API if applicable",
+    "story": "Call supported NetBackup API if applicable",
+    "impact": "Call supported NetBackup API if applicable may fail.",
+    "diagnostics": "Check configured endpoint, connectivity, listener, TLS/authentication and actual application health from the initiating component.",
+    "evidence": "https://www.veritas.com/support/en_US/doc/169433500-170849299-0/v131293727-170849299",
+    "remarks": "Conditional vendor endpoint example. Confirm actual version, interface and configured port. An automation job may act as a generic API client if supported; not a deployment assertion.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "NetBackup 11.1 vSphere plug-in REST endpoint example only; not a universal API port",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-112",
+    "source": "Downstream WSUS",
+    "destination": "Upstream WSUS",
+    "port": "8530",
+    "protocol": "TCP",
+    "purpose": "Retrieve update payloads",
+    "story": "Retrieve update payloads",
+    "impact": "Retrieve update payloads may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://learn.microsoft.com/en-us/windows-server/administration/windows-server-update-services/deploy/2-configure-wsus",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Default WSUS hierarchy ports; both may be needed for TLS deployments.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-113",
+    "source": "Downstream WSUS",
+    "destination": "Upstream WSUS",
+    "port": "8531",
+    "protocol": "TCP",
+    "purpose": "Synchronize update metadata over TLS",
+    "story": "Synchronize update metadata over TLS",
+    "impact": "Synchronize update metadata over TLS may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://learn.microsoft.com/en-us/windows-server/administration/windows-server-update-services/deploy/2-configure-wsus",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Default WSUS hierarchy ports; both may be needed for TLS deployments.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-114",
+    "source": "Tenable Security Center",
+    "destination": "LDAP server",
+    "port": "389",
+    "protocol": "TCP",
+    "purpose": "LDAP authentication",
+    "story": "LDAP authentication",
+    "impact": "LDAP authentication may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://docs.tenable.com/security-center/6_2/Content/PortRequirements.htm",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Customer-managed LDAP service; choose configured authentication transport.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-115",
+    "source": "Tenable Security Center",
+    "destination": "LDAP server",
+    "port": "636",
+    "protocol": "TCP",
+    "purpose": "LDAPS authentication",
+    "story": "LDAPS authentication",
+    "impact": "LDAPS authentication may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://docs.tenable.com/security-center/6_2/Content/PortRequirements.htm",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Customer-managed LDAP service; choose configured authentication transport.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-116",
+    "source": "Tenable Security Center",
+    "destination": "Tenable Network Monitor",
+    "port": "8835",
+    "protocol": "TCP",
+    "purpose": "Communicate with network monitor",
+    "story": "Communicate with network monitor",
+    "impact": "Communicate with network monitor may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://docs.tenable.com/security-center/6_2/Content/PortRequirements.htm",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Security Center 6.2 outbound requirement; confirm installed version.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-117",
+    "source": "Tenable Security Center",
+    "destination": "Peer Tenable Security Center",
+    "port": "22",
+    "protocol": "TCP",
+    "purpose": "Synchronize remote repositories",
+    "story": "Synchronize remote repositories",
+    "impact": "Synchronize remote repositories may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://docs.tenable.com/security-center/6_2/Content/PortRequirements.htm",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Remote repository synchronization only.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-118",
+    "source": "Tenable Security Center",
+    "destination": "Peer Tenable Security Center",
+    "port": "443",
+    "protocol": "TCP",
+    "purpose": "Push initial repository synchronization key",
+    "story": "Push initial repository synchronization key",
+    "impact": "Push initial repository synchronization key may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://docs.tenable.com/security-center/6_2/Content/PortRequirements.htm",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Initial key push only; not a replacement for SSH synchronization.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-119",
+    "source": "Carbon Black EDR sensor",
+    "destination": "Carbon Black EDR primary or minion",
+    "port": "443",
+    "protocol": "TCP",
+    "purpose": "Sensor registration and check-in",
+    "story": "Sensor registration and check-in",
+    "impact": "Sensor registration and check-in may fail.",
+    "diagnostics": "Check configured endpoint, listener, firewall and application logs from the initiating component.",
+    "evidence": "https://knowledge.broadcom.com/external/article/287336/what-firewall-port-must-be-open-for-sens.html",
+    "remarks": "Conditional generic vendor example; verify version and configured endpoint.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Sensor initiates HTTPS; primary and assigned minion may be required in clusters; configurable default.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-120",
+    "source": "Carbon Black EDR primary",
+    "destination": "Carbon Black EDR minion",
+    "port": "8080",
+    "protocol": "TCP",
+    "purpose": "Cluster Solr communication",
+    "story": "Cluster Solr communication",
+    "impact": "Cluster Solr communication may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://knowledge.broadcom.com/external/article/289594",
+    "remarks": "Conditional generic vendor example; Cluster only; never expose outside cluster.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Cluster only; never expose outside cluster.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-121",
+    "source": "Carbon Black EDR minion",
+    "destination": "Carbon Black EDR primary",
+    "port": "8080",
+    "protocol": "TCP",
+    "purpose": "Cluster Solr communication",
+    "story": "Cluster Solr communication",
+    "impact": "Cluster Solr communication may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://knowledge.broadcom.com/external/article/289594",
+    "remarks": "Conditional generic vendor example; Cluster only; never expose outside cluster.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Cluster only; never expose outside cluster.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-122",
+    "source": "Splunk indexer cluster peer",
+    "destination": "Splunk indexer cluster manager",
+    "port": "8089",
+    "protocol": "TCP",
+    "purpose": "Cluster management",
+    "story": "Cluster management",
+    "impact": "Cluster management may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://help.splunk.com/en/splunk-enterprise/administer/manage-indexers-and-indexer-clusters/10.6/deploy-the-indexer-cluster/system-requirements-and-other-deployment-considerations-for-indexer-clusters",
+    "remarks": "Conditional generic vendor example; Cluster only; configured management listener.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Cluster only; configured management listener.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-123",
+    "source": "Splunk indexer cluster peer",
+    "destination": "Splunk indexer cluster peer",
+    "port": "9887",
+    "protocol": "TCP",
+    "purpose": "Index replication",
+    "story": "Index replication",
+    "impact": "Index replication may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.2/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
+    "remarks": "Conditional generic vendor example; Example replication listener; verify configured port.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Example replication listener; verify configured port.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-124",
+    "source": "Splunk search head cluster member",
+    "destination": "Splunk search head cluster member",
+    "port": "8081",
+    "protocol": "TCP",
+    "purpose": "Search head cluster replication",
+    "story": "Search head cluster replication",
+    "impact": "Search head cluster replication may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.2/inherited-deployment-tasks/components-and-their-relationship-with-the-network",
+    "remarks": "Conditional generic vendor example; Example replication listener; verify configured port.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Example replication listener; verify configured port.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-125",
+    "source": "SolarWinds additional polling engine",
+    "destination": "Microsoft SQL Server",
+    "port": "1433",
+    "protocol": "TCP",
+    "purpose": "Database access",
+    "story": "Database access",
+    "impact": "Database access may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/system_requirements/solarwinds_platform_2024-4_system_requirements.htm",
+    "remarks": "Conditional generic vendor example; Default SQL listener; verify instance configuration.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Default SQL listener; verify instance configuration.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-126",
+    "source": "SolarWinds additional polling engine",
+    "destination": "SQL Server Browser",
+    "port": "1434",
+    "protocol": "UDP",
+    "purpose": "SQL instance discovery",
+    "story": "SQL instance discovery",
+    "impact": "SQL instance discovery may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/system_requirements/solarwinds_platform_2024-4_system_requirements.htm",
+    "remarks": "Conditional generic vendor example; Optional for dynamic SQL ports.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Optional for dynamic SQL ports.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-127",
+    "source": "SolarWinds additional polling engine",
+    "destination": "Monitored network device",
+    "port": "161",
+    "protocol": "UDP",
+    "purpose": "SNMP polling",
+    "story": "SNMP polling",
+    "impact": "SNMP polling may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm",
+    "remarks": "Conditional generic vendor example; Only for SNMP-monitored devices.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Only for SNMP-monitored devices.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-128",
+    "source": "Monitored network device",
+    "destination": "SolarWinds additional polling engine",
+    "port": "162",
+    "protocol": "UDP",
+    "purpose": "SNMP trap delivery",
+    "story": "SNMP trap delivery",
+    "impact": "SNMP trap delivery may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm",
+    "remarks": "Conditional generic vendor example; Only when traps are configured.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Only when traps are configured.",
+    "requirement": "Conditional"
+  },
+  {
+    "id": "H-129",
+    "source": "SolarWinds additional polling engine",
+    "destination": "SolarWinds main polling engine",
+    "port": "5671",
+    "protocol": "TCP",
+    "purpose": "Encrypted messaging",
+    "story": "Encrypted messaging",
+    "impact": "Encrypted messaging may fail.",
+    "diagnostics": "Check configured listener, connectivity from initiating component and service logs.",
+    "evidence": "https://documentation.solarwinds.com/en/success_center/orionplatform/content/system_requirements/solarwinds_platform_2024-4_system_requirements.htm",
+    "remarks": "Conditional generic vendor example; Distributed deployment only; verify release.",
+    "source_zone": "",
+    "destination_zone": "",
+    "confidence": "Candidate",
+    "tenant_clearance": "Unknown",
+    "owner": "",
+    "evidence_class": "Official product documentation",
+    "evidence_scope": "Distributed deployment only; verify release.",
+    "requirement": "Conditional"
   }
 ]

@@ -24,12 +24,12 @@ try{
  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
  await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
- await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});
- await until(()=>evaluate("document.querySelector('#count')?.textContent==='74'"));
+ const nav=await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});if(nav.errorText)throw Error(nav.errorText);
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='96'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),4);
  await evaluate("document.querySelector('#selectVisible').click()");
- assert.match(await evaluate("document.querySelector('#draft').textContent"),/4 selected/);
+ assert.match(await evaluate("document.querySelector('#draft').textContent"),/4 selected|4 selected \(Excel\)/);
  await evaluate("document.querySelector('#draft').click()");
  const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
  const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));assert(bytes.includes(Buffer.from('PM Matrix')));assert(bytes.includes(Buffer.from('Engineering Detail')));
@@ -45,6 +45,12 @@ try{
  assert(await evaluate("document.querySelector('#rows').textContent.includes('Windows tenant VM')"));
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
+ assert(await evaluate("getComputedStyle(document.querySelector('#graph')).display==='none'"));
+ assert(await evaluate("getComputedStyle(document.querySelector('#dependencyList')).display!=='none'"));
+ assert(await evaluate("document.querySelectorAll('#dependencyList button').length>0"));
+ const peer=await evaluate("document.querySelector('#dependencyList button').firstChild.textContent.slice(2)");
+ await evaluate("document.querySelector('#dependencyList button').click()");
+ assert.equal(await evaluate("document.querySelector('#focus').value"),peer);
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
 }finally{if(ws)ws.close();child.kill();await sleep(300);await rm(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100})}

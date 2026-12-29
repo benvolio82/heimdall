@@ -1,5 +1,5 @@
 # Heimdall
-Infrastructure dependency intelligence — v1.1 public reference preview.
+Infrastructure dependency intelligence — v1.2 public reference review candidate. Production remains v1.1 (74 conditional patterns); this candidate has 96.
 
 Heimdall helps engineers learn common infrastructure connections, search product roles and ports, and export a draft firewall matrix. Quick Windows, RHEL VM and AAP execution checklists include conditional rows; select only applicable connections. AAP examples are conditional; actual execution environment or delegated task origin and configured endpoints must be confirmed. The draft workbook has a PM Matrix with blank address fields, Engineering Detail joined by rule ID, and Instructions. It is a generic knowledge base, not an architecture inventory, scanning service or approval authority.
 
@@ -17,6 +17,14 @@ Requires Node.js 20 or later. No dependency installation.
 Bundled entries must have first-party product documentation that supports the stated port, transport, direction and product role or a clearly scoped conditional endpoint. Protocol standards alone and inferred deployment integrations are not catalogue evidence. All entries remain candidates, not validated firewall requirements. Catalogue expansion is frozen pending owner approval. Product versions, configuration, direction and applicability require independent review. Never include confidential data, actual deployment topology, internal addresses, credentials, customer names, or organisation-specific workflows in the repo or its history. Do not submit real IP information to a public service; use approved local storage and tools.
 
 ## Release
-CI validates the local build and core logic. It does not deploy. Public preview release is owner-authorized. Official-source gate applied to the bundled catalogue; exact deployment validation and independent security audit are not claimed. Prior v1.0 browser viewport and LibreOffice XLSX round-trip tests passed. The revised workbook layout needs native application review; physical-phone checks remain pending. For GitHub Pages, the intended publication root is `docs/`. Rollback uses a previously approved commit only.
+CI validates the local build and core logic. It does not deploy. Public preview release is owner-authorized. Official-source gate staged for review; exact deployment validation and independent security audit are not claimed. Prior v1.0 browser viewport and LibreOffice XLSX round-trip tests passed. The revised workbook layout needs native application review; physical-phone checks remain pending. For GitHub Pages, the intended publication root is `docs/`. Rollback uses a previously approved commit only.
 
 No paid services required. No third-party license is asserted for vendor documentation; only references and short original descriptions are included. The original application and catalogue descriptions are released under the [MIT License](LICENSE). Vendor source documentation remains subject to its own rights and terms.
+
+
+### v1.2 review candidate
+Adds two generic RFC syslog transport examples and HTTPS evidence links. Protocol evidence is distinct from product evidence. Local review only; production approval and browser validation pending.
+
+Requirement labels are local planning assessments, not approval. Bundled examples are Conditional; legacy imports are Unassessed. Draft Excel groups exact role/zone/port/transport matches only and retains contributing records in Engineering Detail. Review overlapping ranges and real IPs locally.
+
+On narrow screens the dependency map becomes a scrollable list of direct peers with direction and ports. Tap a peer to refocus; desktop retains the graph.

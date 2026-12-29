@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.1 — Official-source quality gate
+## 1.1 — Official-source quality gate (private review candidate)
 - Tightened the bundled reference catalogue to first-party product evidence and explicit conditional scope.
 - Separated vendor-documented defaults from deployment approval; retained blank address fields and draft export safeguards.
-- Catalogue expansion frozen; vendor-supported conditional references only.
+- Catalogue expansion frozen; no release or deployment.
 
 ## 1.1 — Tenant checklist and PM export (review candidate)
 - Added 24 generic conditional AAP-related patterns: API caller/receiver roles, automation mesh and internal services, delegated Windows management and scanner orchestration. AAP execution checklist includes only candidate rows; actual task origin and API configuration must be confirmed.
@@ -36,3 +36,26 @@
 - Draft Excel export now includes affected function/story and possible first-level failure impact, plus additional space for conditions. Source/destination IP fields remain blank.
 - Added optional generic HEC and configured TCP syslog patterns, 61 candidates total. Differentiated Universal Forwarder data forwarding from deployment server configuration updates.
 - Verified exported draft workbook using a LibreOffice XLSX round-trip; Microsoft Excel remains untested.
+
+
+### v1.2 review candidate
+Adds two generic RFC syslog transport examples and HTTPS evidence links. Protocol evidence is distinct from product evidence. Local review only; production approval and browser validation pending.
+
+### v1.2 — Generic API use cases (local review)
+- Reuse existing GitLab, Tenable, Prism and AAP endpoint records with illustrative automation use cases rather than duplicate firewall rules.
+- Add conditional Calm and NetBackup endpoint examples; confirm version and interface before use. CCP remains pending stronger first-party endpoint evidence.
+
+### v1.2 product coverage batch (staged)
+- Add eight generic vendor-documented WSUS, Tenable and Carbon Black candidates. No project configuration.
+- Carbon Black internal cluster ports held pending explicit transport confirmation; other product coverage remains pending.
+
+### Distributed component coverage
+Added ten conditional vendor-reference connections for EDR Solr, Splunk clustering and SolarWinds polling. No deployment-specific rules.
+
+## v1.2 — Planning intelligence (local candidate)
+- Added editable requirement labels and filter; all bundled examples remain Conditional, legacy imports default Unassessed.
+- Draft Excel groups exact logical role/zone/port/transport matches after TCP/UDP expansion, preserving contributing record IDs and conditions in Engineering Detail. No range merging or IP-level assumptions.
+- Local core and workbook grouping checks passed; browser and native Excel review pending.
+
+### Mobile usability (staged)
+- Compact direct dependency list on narrow screens, full labels, direction and ports; tap to refocus. Desktop graph retained. Core tests passed; local Chromium navigation blocked by administrator policy.
