@@ -22,3 +22,10 @@ Native Excel and additional export generation remain deferred; no export changes
 - [ ] Selected export, empty-pack behaviour, verified-only gate, and draft labels tested.
 - [ ] Exact-head CI and separate owner approval before deployment.
 - [ ] v1.3 rollback preserved; native Excel application review remains deferred.
+
+## v1.5 consolidated engineering diagnosis candidate
+- [x] Preserve catalogue blob and 96 original IDs; one or more generic use-case labels per reference.
+- [x] Local deterministic product/error search, numeric port, transport interpretation, unknown-reference isolation, 104 grouping and eligibility checks.
+- [x] Parsed existing draft workbook with Use Case, all 96 IDs, 104 grouped rows, mixed-label fixture and blank IPs; native Excel review deferred.
+- [ ] Exact-head GitHub CI including real desktop/mobile diagnosis and both exports.
+- [ ] Owner production approval and live verification; v1.4 rollback `670eb0f2a3291e293fcef42aaa0949ef8cf5cd70`.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5 — Engineering diagnosis (review candidate)
+- Add possible generic use cases to all existing 96 reference records without changing the catalogue.
+- Search product plus known error phrases/codes; concise impact, error, first check, interpretation and escalation; advanced evidence expandable.
+- Add Use Case to existing selected/all draft exports and verified-only CSV; grouping and approval gates unchanged.
+- No new catalogue ports, AI, live diagnostics or private deployment data.
+
 ## 1.4 — Export all rules (review candidate)
 - One-click draft Excel export of every connection in the current pack, with the count shown.
 - Independent of active filters or selected rules; selected export and verified-only CSV preserved.
