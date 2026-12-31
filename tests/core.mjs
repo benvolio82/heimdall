@@ -271,6 +271,37 @@ for(const v of ['24','26']){
  assert(run("latestMapRows.some(r=>r.source==='AAP platform gateway')") === (v==='26'));
 }
 console.log('PASS integration direction, both profiles, architecture overlays and candidate isolation');
+for(const v of ['24','26']){
+ run("$('version').value='"+v+"';setExplorer('vm')");
+ const check=code=>run('(()=>{const p=vmPlan(),rs=latestMapRows,report=vmReports.get(rs);'+code+'})()');
+ assert.equal(check('return p.hosts.length'),v==='24'?6:8);
+ assert(check('return rs.every(r=>r.source!==r.destination&&!eligible(r))'));
+ assert(check('return rs.filter(r=>inheritedReference.has(r)).length===2*p.hosts.length'));
+ assert.equal(check('return rs.some(r=>r.purpose.includes("AAP platform gateway"))'),v==='26');
+ assert(check('return report.review.length===0'));
+ check("const c=p.hosts.find(h=>h.roles.has('AAP automation controller')),db=p.hosts.find(h=>h.roles.has('AAP PostgreSQL'));p.active=c.n;c.roles.add('AAP PostgreSQL');p.hosts.splice(p.hosts.indexOf(db),1);renderFamily()");
+ assert(check("return report.review.some(x=>x[1].includes('controller → AAP PostgreSQL'))"));
+ assert(check("return rs.filter(r=>r.destination==='DNS resolver').length===p.hosts.length"));
+ run("$('vmCopy').onclick();selectedVM().profile=vmProfiles.length-1;vmProfiles.at(-1).ids.add(20);renderFamily()");
+ assert(check("return rs.some(r=>r.source.includes('SolarWinds')&&r.destination===vmName(p.active))"));
+ assert(check("return !vmProfiles[1].ids.has(20)"));
+ run("$('vmAdd').onclick();selectedVM().roles.add('AAP automation controller');vmPlan().extras=true;renderFamily()");
+ assert(check("return rs.some(r=>r.source===vmName(p.active)&&r.port==='5432')"));
+ assert(check('return new Set(rs.map(r=>r.id)).size===rs.length'));
+ assert(check("return rs.every(r=>r.source!==r.destination)"));
+ const wb=Buffer.from(await run('workbook(latestMapRows)').arrayBuffer());
+ for(const name of ['VM Inventory','Placement Review','Same VM','Master Matrix','SolarWinds','VM01'])assert(wb.includes(Buffer.from(name)),name);
+ if(process.env.VM_CHECK_DIR)fs.writeFileSync(process.env.VM_CHECK_DIR+'/vm'+v+'.xlsx',wb);
+ check("for(const h of p.hosts)h.roles.delete('AAP PostgreSQL');renderFamily()");
+ assert(check("return report.missing.includes('AAP PostgreSQL')&&!rs.some(r=>r.destination==='AAP PostgreSQL')"));
+}
+run("$('version').value='24';renderFamily()");
+assert(!run("vmPlan().roles.includes('AAP platform gateway')"));
+assert.throws(()=>run("importProfile(JSON.stringify({format:'heimdall-rhel-v1',services:[99999]}))"));
+run("importProfile(profileFile(2))");
+assert(run("selectedVM().profile>=3&&vmProfiles[selectedVM().profile].ids.has(28)"));
+console.log('PASS VM placement, replicas, same-host review, per-host baseline, inbound service direction, workbook and version isolation');
 run("builtIn=false;records=[];resetLayers();renderFamily()");
 assert.equal(run("familyData().length"),0);
 assert.equal(run("planRows().length"),0);
+assert.equal(run("vmRows('26').length"),0);

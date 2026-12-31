@@ -126,6 +126,15 @@ header{padding:8px 16px}header h1{font-size:18px}header div small{display:none}m
 #planControls input{width:18px;height:18px}
 #pairControls,#planControls{font-size:13px}
 @media(max-width:740px){#exploreModes button,#routeStrip button,#controls .pickGrid button{font-size:12px;min-height:44px}#routeStrip button{width:100%}}
+#vmControls{font-size:13px;overflow-wrap:anywhere}
+#vmControls label{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer}
+#vmControls input{width:18px;flex:none;accent-color:var(--teal)}
+#vmControls summary,#routeStrip summary{padding:12px 0;cursor:pointer;font-weight:600}
+#vmControls strong,#vmControls small{display:block;margin:8px 0}
+#vmControls .vmButtons{display:flex;gap:4px}
+#routeStrip details{width:100%;max-height:220px;overflow:auto}
+#routeStrip button{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:740px){#exploreModes button{flex:1 0 45%}}
 </style></head><body>
 <header><div><h1>HEIMDALL</h1><small>Infrastructure dependency intelligence</small></div><small>v2 preview · deployment intelligence</small></header>
 <main><div class="bar"><div><strong id="packName">Public reference catalogue (preview)</strong><div class="muted">Generic product knowledge only. Vendor references describe conditional defaults, not approval. Export JSON to retain local changes.</div></div><div class="actions"><button id="template">CSV template</button><button id="import">Open CSV / JSON</button><button id="merge">Append submissions</button><button id="backup">Export JSON</button><button id="newPack">New empty pack</button><button class="primary" id="add">+ Connection</button><input type="file" id="file" accept=".csv,.json" hidden></div></div>
@@ -304,7 +313,7 @@ $('newPack').onclick=()=>{if(!confirm('Replace current in-memory data with an em
 $('import').onclick=()=>{importMode='replace';$('file').click()};$('merge').onclick=()=>{importMode='append';$('file').click()};$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('File exceeds 10 MB.');const txt=await f.text(),isJson=f.name.toLowerCase().endsWith('.json');let n=f.name,list;if(isJson){const p=JSON.parse(txt);if(p.schema_version!==1)throw Error('Unsupported JSON schema version.');list=p.connections;n=String(p.name||f.name)}else list=parseCSV(txt);const incoming=dataset(list);if(importMode==='append'){const combined=dataset([...records,...incoming]);records=combined;dirty=true;name=name==='Public reference catalogue (preview)'?'Combined knowledge pack':name;}else{if(records.length&&!confirm('Replace the current pack with '+incoming.length+' connections? Export existing data first if needed.'))return;records=incoming;builtIn=false;chosen.clear();resetLayers();name=n;focus='';dirty=false;}$('search').value='';$('status').value='';$('requirementFilter').value='';redraw();feedback('Pack now contains '+records.length+' connections. All records passed structural validation; that is not operational verification.')}catch(err){feedback('Import rejected: '+err.message,true)}finally{$('file').value=''}};
 const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dynatrace/i,ServiceNow:/ServiceNow|MID Server/i,Splunk:/Splunk/i,Tenable:/Tenable|Nessus/i,Nutanix:/Nutanix/i,WSUS:/WSUS/i,SolarWinds:/SolarWinds/i,GitLab:/GitLab/i,SEPM:/SEPM/i,OpenShift:/OpenShift/i,NetBackup:/NetBackup/i};
 const fam=e('section',undefined,'panel wide');fam.id='workspace';
-fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button id="singleMode">Product</button><button id="pairMode">Integration</button><button id="planMode">Architecture</button></nav><div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
+fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button id="singleMode">Product</button><button id="pairMode">Integration</button><button id="planMode">Architecture</button><button id="vmMode">VM planner</button></nav><div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
 <div class="mapWorkspace"><aside id="controls"><div id="pairControls" hidden>
 <label>From<select id="fromProduct"></select></label><button id="swapPair">⇅ Swap products</button>
 <label>To<select id="toProduct"></select></label><select id="direction" aria-label="Direction"><option value="both">Both directions</option><option value="forward">From → To</option><option value="reverse">To → From</option></select>
@@ -315,7 +324,19 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <strong>VM services</strong><div class="pickGrid" id="servicePicks"></div>
 <small>One VM per role assumed. Includes alternative listeners. Nutanix and OpenShift cover core services only. ServiceNow and NetBackup use RHEL here. Review each agent locally.</small></div>
 <select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
-<select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view" hidden><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
+<div id="vmControls" hidden>
+<strong>1 · RHEL VMs (up to 16)</strong><select id="vmPick" aria-label="Plan VM"></select>
+<div class="vmButtons"><button id="vmAdd">Add VM</button><button id="vmRemove">Remove</button></div>
+<details id="vmAssignments"><summary>2 · Assign roles</summary><small>Select multiple roles to share a VM. Repeat a role on another VM for replicas.</small><div id="vmRoles"></div></details>
+<strong>3 · Platform profile</strong><select id="vmPreset" aria-label="Platform profile"></select>
+<small id="vmInfo"></small><small id="vmPreview"></small>
+<div class="vmButtons"><button id="vmSave">Save profile</button><button id="vmLoad">Load profile</button></div>
+<input type="file" id="vmFile" hidden accept=".json"><small id="vmNotice" role="status"></small>
+<button id="vmCopy">Copy and customise</button><div id="vmEdit"><div id="vmServices"></div></div>
+<button id="vmAll">Apply to all VMs</button>
+<label><input id="vmExtras" type="checkbox">Include installation and additional candidate paths</label>
+<small>Placements last until reload. Save profiles as JSON for reuse. Export the plan to Excel. Use generic VM aliases only.</small>
+</div><select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view" hidden><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
 <select id="hostType" aria-label="VM operating system"><option>RHEL</option><option>Windows</option></select>
 <div id="profileDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
 <small>All ports includes optional roles and alternative listeners. Review use cases and local settings. Functional extensions appear in this map and its Excel exports only.</small></div>
@@ -749,7 +770,7 @@ function setExplorer(mode){
  if(mode!=='single')showControls(true);
  renderFamily();
 }
-for(const mode of ['single','pair','plan'])$(mode+'Mode').onclick=()=>setExplorer(mode);
+for(const mode of ['single','pair','plan','vm'])$(mode+'Mode').onclick=()=>setExplorer(mode);
 function choices(id,options,selected){
  const box=$(id);box.replaceChildren();
  for(const p of options){
@@ -763,15 +784,161 @@ $('scenario').onchange=()=>{
  planProducts.clear();for(const p of picks)planProducts.add(p);
  serviceLayers.clear();$('includeFunctional').checked=false;renderFamily();
 };
+// Generic aliases only. Profiles are shared across versions, placements are independent.
+const vmPlans=new Map(),vmReports=new WeakMap();
+const vmServices=layers.flatMap(([group,ids])=>ids.map(id=>({group,id,ref:publicById.get('H-'+String(id).padStart(3,'0'))})));
+const vmProfiles=[
+ {name:'None',ids:new Set()},
+ {name:'Core',ids:new Set([11,12])},
+ {name:'Core + HTTPS repo',ids:new Set([11,12,28])},
+ {name:'Custom 1',ids:new Set()},
+ {name:'Custom 2',ids:new Set()}
+];
+const vmName=n=>'VM'+String(n).padStart(2,'0');
+const shortRole=s=>s.replace(/^AAP /,'');
+function vmPlan(v=$('version').value){
+ if(!vmPlans.has(v)){
+  const roles=rolesFor(baseFamily(v,true,'AAP'),'AAP').sort();
+  vmPlans.set(v,{roles,hosts:roles.map((r,i)=>({n:i+1,roles:new Set([r]),profile:1})),active:1,next:roles.length+1,extras:false});
+ }
+ return vmPlans.get(v);
+}
+function vmRows(v){
+ if(!builtIn)return [];
+ const p=vmPlan(v),rows=[],review=[],inventory=[],missing=p.roles.filter(r=>!p.hosts.some(h=>h.roles.has(r)));
+ const endpoints=name=>isRole(name)?p.hosts.filter(h=>h.roles.has(name)).map(h=>vmName(h.n)):[name];
+ function add(ref,source,destination,context,service){
+  const r={...ref,id:ref.id+'@'+source+'>'+destination,source,destination,source_zone:'',destination_zone:'',
+   confidence:'Candidate',requirement:'Conditional',tenant_clearance:'Unknown',owner:'',
+   purpose:context+' · '+ref.purpose,remarks:context+' · Confirm VM placement and listener. '+ref.remarks};
+  profileOf.set(r,profileNames[v]+' · VM plan');
+  profileUse.set(r,service?context:useCases(ref).join(' / '));
+  if(service){inheritedReference.set(r,ref);layerByRow.set(r,service.group)}
+  else planGroup.set(r,source);
+  rows.push(r);
+ }
+ for(const ref of baseFamily(v,p.extras,'AAP').filter(r=>originalReference(r)||profileUse.has(r))){
+  const from=endpoints(ref.source),to=endpoints(ref.destination);
+  const context=ref.source+' → '+ref.destination;
+  if(!from.length||!to.length){review.push(['Unassigned',context,ref.port+' / '+ref.protocol,ref.purpose]);continue}
+  for(const a of from)for(const b of to){
+   if(a===b){
+    if(ref.source!==ref.destination)review.push([a,context,ref.port+' / '+ref.protocol,'Same VM · review local controls and container routing']);
+    continue;
+   }
+   add(ref,a,b,context);
+  }
+ }
+ for(const h of p.hosts){
+  const name=vmName(h.n),profile=vmProfiles[h.profile];
+  inventory.push([name,[...h.roles].join(' / ')||'No role',profile.name,[...profile.ids].map(i=>'H-'+String(i).padStart(3,'0')).join(', ')]);
+  if(!h.roles.size)continue;
+  for(const service of vmServices.filter(s=>profile.ids.has(s.id))){
+   const r=service.ref;
+   add(r,isVM(r.source)?name:r.source,isVM(r.destination)?name:r.destination,profile.name+' · '+(isVM(r.source)?r.source:r.destination),service);
+  }
+ }
+ vmReports.set(rows,{inventory,review,missing,version:v,extras:p.extras});
+ return rows;
+}
+function profileFile(index){
+ return JSON.stringify({format:'heimdall-rhel-v1',services:[...vmProfiles[index].ids].sort((a,b)=>a-b)});
+}
+function importProfile(text){
+ const file=JSON.parse(text);
+ if(!builtIn||explorer!=='vm'||file?.format!=='heimdall-rhel-v1'||!Array.isArray(file.services)||
+    file.services.length>vmServices.length||!file.services.every(id=>vmServices.some(s=>s.id===id)))throw Error('Invalid service profile');
+ vmProfiles.push({name:'Custom '+(vmProfiles.length-2),ids:new Set(file.services)});
+ changeVM((p,h)=>h.profile=vmProfiles.length-1);
+}
+$('vmSave').onclick=()=>download('Heimdall_RHEL_Profile.json',profileFile(selectedVM().profile),'application/json');
+$('vmLoad').onclick=()=>$('vmFile').click();
+$('vmFile').onchange=async()=>{
+ const input=$('vmFile'),file=input.files[0],target=selectedVM();if(!file)return;
+ try{
+  if(file.size>4096)throw Error('Too large');
+  const text=await file.text();
+  if(selectedVM()!==target)throw Error('Selection changed');
+  importProfile(text);$('vmNotice').textContent='Loaded a new profile for '+vmName(target.n);
+ }catch{$('vmNotice').textContent='Unable to load. Choose a Heimdall RHEL profile for this VM.'}
+ finally{input.value=''}
+};
+function selectedVM(){
+ const p=vmPlan();return p.hosts.find(h=>h.n===p.active);
+}
+function changeVM(fn){
+ const p=vmPlan();$('vmNotice').textContent='';fn(p,selectedVM());selectedPath='';renderFamily();
+}
+$('vmAdd').onclick=()=>changeVM((p,h)=>{
+ if(p.hosts.length>=16)return;
+ p.active=p.next++;p.hosts.push({n:p.active,roles:new Set(),profile:h.profile});
+});
+$('vmRemove').onclick=()=>{
+ if(vmPlan().hosts.length>1&&confirm('Remove this VM and its role assignments?'))changeVM((p,h)=>{p.hosts=p.hosts.filter(x=>x!==h);p.active=p.hosts[0].n});
+};
+$('vmPick').onchange=()=>changeVM(p=>p.active=Number($('vmPick').value));
+$('vmPreset').onchange=()=>changeVM((p,h)=>h.profile=Number($('vmPreset').value));
+$('vmAll').onclick=()=>{if(confirm('Apply this profile to every VM in this AAP version?'))changeVM((p,h)=>p.hosts.forEach(x=>x.profile=h.profile))};
+$('vmCopy').onclick=()=>changeVM((p,h)=>{
+ vmProfiles.push({name:'Custom '+(vmProfiles.length-2),ids:new Set(vmProfiles[h.profile].ids)});
+ h.profile=vmProfiles.length-1;
+});
+$('vmExtras').onchange=()=>changeVM(p=>p.extras=$('vmExtras').checked);
+function vmSelect(id,items,value){
+ const sel=$(id);sel.replaceChildren();
+ for(const [key,label] of items){const o=e('option',label);o.value=String(key);sel.append(o)}
+ sel.value=String(value);
+}
+function vmCheck(box,label,set,key){
+ const l=e('label'),c=e('input');c.type='checkbox';c.checked=set.has(key);
+ c.onchange=()=>changeVM(()=>c.checked?set.add(key):set.delete(key));
+ l.append(c,e('span',label));box.append(l);
+}
+function renderVM(){
+ const v=$('version').value,p=vmPlan(),h=selectedVM(),profile=vmProfiles[h.profile];
+ $('version').hidden=false;$('profileTitle').textContent=profileNames[v]+' · RHEL';
+ vmSelect('vmPick',p.hosts.map(x=>[x.n,vmName(x.n)+' · '+([...x.roles].map(shortRole).join(' + ')||'Assign roles')]),h.n);
+ $('vmRemove').disabled=p.hosts.length===1;$('vmAdd').disabled=p.hosts.length>=16;
+ $('vmExtras').checked=p.extras;
+ const roles=$('vmRoles');roles.replaceChildren();
+ for(const role of p.roles)vmCheck(roles,shortRole(role),h.roles,role);
+ vmSelect('vmPreset',vmProfiles.map((x,i)=>[i,x.name+' ('+x.ids.size+')']),h.profile);
+ const services=$('vmServices');services.replaceChildren();
+ $('vmEdit').hidden=h.profile<3;
+ $('vmInfo').textContent=profile.ids.size+' services · '+[...vmPlans.values()].flatMap(x=>x.hosts).filter(x=>x.profile===h.profile).length+' assigned VMs across opened plans. '+(h.profile<3?'Copy to customise.':'Edits affect all linked VMs in both versions.');
+ $('vmPreview').textContent=vmServices.filter(s=>profile.ids.has(s.id)).map(({ref:r})=>(isVM(r.source)?'→ '+r.destination:'← '+r.source)+' '+r.port).join(' · ')||'No platform services';
+ if(h.profile>=3)for(const [group] of layers){
+  services.append(e('strong',group));
+  for(const {ref:r,id} of vmServices.filter(s=>s.group===group))vmCheck(services,(isVM(r.source)?'→ '+r.destination:'← '+r.source)+' · '+r.port+'/'+r.protocol+' · '+r.purpose,profile.ids,id);
+ }
+}
+function vmSummary(rs){
+ const {inventory,review,missing}=vmReports.get(rs),box=$('routeStrip'),shared=rs.filter(r=>inheritedReference.has(r)).length;
+ $('familySummary').textContent=inventory.length+' VMs · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rules · '+review.length+' for review';
+ for(const h of vmPlan().hosts){
+  const b=button(vmName(h.n)+' · '+([...h.roles].map(shortRole).join(' + ')||'No role')+' / '+vmProfiles[h.profile].name,()=>{showControls(true);changeVM(p=>p.active=h.n)});
+  b.setAttribute('aria-pressed',String(h.n===vmPlan().active));box.append(b);
+ }
+ if(missing.length)box.append(e('small','Unassigned roles excluded · '+missing.join(', ')));
+ if(inventory.some(x=>x[1]==='No role'))box.append(e('small','VMs without a role have no paths. Assign a role to include services.'));
+ if(review.length){
+  const d=e('details');d.append(e('summary','Review excluded paths ('+review.length+')'));
+  for(const row of review)d.append(e('p',row.join(' · ')));box.append(d);
+ }
+ box.append(e('small','Draft only · verify supported placement, alternatives, replicas and installed agents. All matching VM pairs are candidates. Integrations are separate.'));
+}
+
 function renderExplorer(){
  if(!builtIn)explorer='single';
  const single=explorer==='single',pair=explorer==='pair';
  $('exploreModes').hidden=!builtIn;
- for(const m of ['single','pair','plan'])$(m+'Mode').setAttribute('aria-pressed',String(m===explorer));
+ for(const m of ['single','pair','plan','vm'])$(m+'Mode').setAttribute('aria-pressed',String(m===explorer));
  $('familySelect').hidden=!single;$('pairControls').hidden=!pair;$('planControls').hidden=explorer!=='plan';
+ $('vmControls').hidden=explorer!=='vm';
  $('routeStrip').replaceChildren();
  if(single)return;
  for(const key of ['profileDownloads','layerPanel','hostType','familyScope'])$(key).hidden=true;
+ if(explorer==='vm'){renderVM();return}
  const picks=pair?[$('fromProduct').value,$('toProduct').value]:[...planProducts];
  $('version').hidden=!picks.includes('AAP');
  $('profileTitle').textContent=pair?picks.join(' ↔ '):picks.length+' products';
@@ -1019,7 +1186,7 @@ function drawOverview(rs,k){
   for(const [key,rows] of shared){
    const ref=inheritedReference.get(rows[0]);
    const outbound=isVM(ref.source),y=bottom+27;
-   node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+' '+k+' roles',outbound?180:900,y,330,42,rows.length>1);
+   node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+(explorer==='vm'?' VMs':' '+k+' roles'),outbound?180:900,y,330,42,rows.length>1);
    node(outbound?ref.destination:ref.source,outbound?900:180,y,330,42);
    edge(rows,'M345 '+y+' H735',540,y,2);bottom+=54;
   }
@@ -1047,11 +1214,11 @@ function drawOverview(rs,k){
 }
 
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();renderExplorer();
-const multi=explorer!=='single',k=multi?'selected':familyKey(),rs=multi?planRows():familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
+const multi=explorer!=='single',k=multi?'selected':familyKey(),rs=explorer==='vm'?vmRows($('version').value):multi?planRows():familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
 $('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
 renderMapControls(rs,multi?explorer+'|'+$('fromProduct').value+'|'+$('toProduct').value+'|'+$('direction').value:k);
-if(multi)routeSummary(rs);const visible=visibleMapRows(rs);drawOverview(visible,k);
-const list=$('familyRelations');const exportButton=button(multi?'Excel · plan':'Excel · view',()=>multi?exportDraft(rs,'Heimdall_Architecture_Draft.xlsx'):exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
+if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);const visible=visibleMapRows(rs);drawOverview(visible,k);
+const list=$('familyRelations');const exportButton=button(multi?'Excel · plan':'Excel · view',()=>multi?exportDraft(rs,explorer==='vm'?'Heimdall_AAP_'+$('version').value+'_VM_Draft.xlsx':'Heimdall_Architecture_Draft.xlsx'):exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
 if(rs.length&&!visible.length)list.append(e('p','No visible paths. Expand a group or clear the search.','muted'));
 if(!rs.length&&multi)return;
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
@@ -1107,17 +1274,19 @@ $('bothProfiles').onclick=()=>{if(aapScope())exportDraft(['24','26'].flatMap(v=>
 function planningGroups(rs){const groups=new Map();for(const r of rs){for(const p of r.protocol==='TCP/UDP'?['TCP','UDP']:[r.protocol]){const k=JSON.stringify([profileOf.get(r),r.source,r.destination,r.source_zone,r.destination_zone,r.port,p]);if(!groups.has(k))groups.set(k,{p,records:[]});groups.get(k).records.push(r)}}return [...groups.values()]}
 function workbook(rs){
 const master=[['Source','Destination','Port','Protocol','Reason','Use Case']];
+const report=vmReports.get(rs);
 const profiled=rs.some(r=>profileOf.has(r));
 const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=(profileOf.has(r)?profileOf.get(r).split(' · ')[0]+' ':'')+rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');if(profiled)master.push([r.source,r.destination,r.port,p,profileOf.get(r)+' · Draft / '+req+' · '+[...new Set(rr.map(x=>x.purpose))].join(' / '),[...new Set(rr.flatMap(labelsFor))].join(' / ')]);
 pm.push([rid,r.source,'',r.destination,'',r.port,p,[...new Set(rr.map(x=>x.purpose))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,x.source,x.source_zone,x.destination,x.destination_zone,x.port,p,x.purpose,x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
 const instructions=[['Item','Instructions'],['Purpose','Draft firewall clearance matrix. Generic role labels, not architecture.'],['Before forum','Use PM Matrix as the sole IP/CIDR entry sheet. Join by Rule ID to Engineering Detail for conditions and evidence. Confirm source/destination and port; populate addresses only in approved local storage.'],['Unknown / alternatives','Resolve unknown values and choose applicable alternatives. Do not request every candidate.'],['Requirement','Conditional means applicability must be established; Mandatory and Optional are local assessments, not approval. Mixed labels require review.'],['Validation','Owner-attested verified records still require local review and approval.'],['Scope','Selection does not approve a firewall rule. Impact describes a possible first-level symptom, not a confirmed root cause. No live connectivity testing.'],['Deduplication','TCP and UDP split; exact role, zone, port and transport matches grouped in PM Matrix. Engineering Detail retains each contributing record. Overlapping ranges and IP-level duplicates require local review.'],['Use Case','Possible generic planning contexts only. Grouped rows list all contributing labels; Engineering Detail retains labels per record. Unclassified (local) requires a local owner assessment. Not an approval.']];
 if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Coverage','Partial planning scenarios only. Confirm actual job origin and listeners. Missing paths do not imply no rules are needed. CyberArk covers CCP lookup only.']);
 if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
-const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+'</Types>';
+if(report)instructions.push(['VM scope',profileNames[report.version]+' · '+(report.extras?'Includes additional candidates':'Standard paths only')+'. Integrations excluded. Confirm replica pairs, placement, agents and local routing. Unassigned roles: '+(report.missing.join(', ')||'none')]);
+const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(report?[5,6].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join(''):'')+'</Types>';
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const ns='http://schemas.openxmlformats.org/package/2006/relationships';
 const styles='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF142B38"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/></sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
+return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
 $('selectVisible').onclick=()=>{selected(true).forEach(r=>chosen.add(r.id));redraw()};
 $('clearSelection').onclick=()=>{chosen.clear();redraw()};
 function exportDraft(rs,filename){if(!rs.length)return;const url=URL.createObjectURL(workbook(rs)),a=e('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback('Draft Excel exported for '+rs.length+' catalogue connections. Confirm applicability and fill IPs locally before submitting.')}

@@ -268,7 +268,10 @@ try{
  // Fresh handset load, with filters closed and readable port paths by default.
  for(const width of [320,390,430]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+  // A previous phone viewport can already satisfy pathsView while reload is pending.
+  const previousDocument=await evaluate('performance.timeOrigin');
   await call('Page.reload',{ignoreCache:true});
+  await until(()=>evaluate("performance.timeOrigin!=="+previousDocument+" && document.readyState==='complete'"));
   await until(()=>evaluate("$('pathsView')?.getAttribute('aria-pressed')==='true'"));
   assert(await evaluate("$('controls').hidden&&$('familyGraph').hidden&&$('zoomControls').hidden"));
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
@@ -310,6 +313,35 @@ try{
  for(const token of ['Master Matrix','CyberArk CCP','DNS resolver','GitLab Runner','Partial planning','AAP 2.4','DRAFT'])assert(planBytes.includes(Buffer.from(token)),token);
  assert(!planBytes.includes(Buffer.from('AAP platform gateway')));
  console.log('PASS Architecture Explorer, directional picks, empty state, phone and desktop, scoped Excel download');
+ for(const width of [320,390,430,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("$('vmMode').click()");
+  for(const v of ['24','26']){
+   await evaluate("$('version').value='"+v+"';$('version').onchange();$('pathsView').click()");
+   assert.equal(await evaluate("$('vmPick').options.length"),v==='24'?6:8);
+   assert(await evaluate("!$('vmControls').hidden&&document.documentElement.scrollWidth<=innerWidth"));
+   assert.equal(await evaluate("$('vmRoles').textContent.includes('platform gateway')"),v==='26');
+   assert(await evaluate("document.querySelectorAll('.family-rel').length===latestMapRows.length"));
+   await evaluate("$('overviewView').click();$('fitMap').click()");
+   assert(await evaluate("$('familyGraph').querySelector('.map-port')!==null&&document.documentElement.scrollWidth<=innerWidth"));
+  }
+ }
+ await evaluate("$('vmCopy').click();$('vmServices').querySelector('input:not(:checked)').click()");
+ assert.equal(await evaluate("vmProfiles[selectedVM().profile].ids.size"),3);
+ await evaluate("$('vmSave').click()");
+ await until(async()=> (await readdir(tmp)).includes('Heimdall_RHEL_Profile.json'));
+ const profileJSON=await readFile(join(tmp,'Heimdall_RHEL_Profile.json'),'utf8');
+ assert.equal(JSON.parse(profileJSON).services.length,3);
+ await evaluate("$('vmAdd').click();$('vmAssignments').open=true;$('vmRoles').querySelector('input').click()");
+ assert.equal(await evaluate("$('vmPick').options.length"),9);
+ await evaluate("$('collapseGroups').click();$('scopeExport').querySelector('button').click()");
+ const vmFileName='Heimdall_AAP_26_VM_Draft.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(vmFileName));
+ const vmBytes=await readFile(join(tmp,vmFileName));
+ for(const token of ['VM Inventory','Placement Review','VM09','DNS resolver','AAP 2.6'])assert(vmBytes.includes(Buffer.from(token)),token);
+ await evaluate("$('singleMode').click()");
+ assert(await evaluate("$('vmControls').hidden&&!$('familySelect').hidden"));
+ console.log('PASS VM planner mobile and desktop, profile download, VM assignments and scoped workbook');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');

@@ -1,5 +1,10 @@
 # Changelog
 
+## AAP VM planner (staged)
+- Start with a generic VM per AAP role, assign roles or replicas and keep 2.4 and 2.6 layouts separate. Review same-host paths outside the draft firewall matrix.
+- Share RHEL service profiles across VMs and versions. Copy for exceptions, save or load generic service IDs offline. Placements last until reload.
+- Include VM Inventory and Placement Review sheets with the existing draft matrices. Validate representative combinations on phone and desktop.
+
 ## Architecture Explorer (staged)
 - Compare direct calls in either direction, with conditional AAP 2.4 and 2.6 integration examples and distinct GitLab webhook, project update and Runner origins.
 - Select multiple products or a scenario. Add functional and VM service layers to the draft workbook independently of visual filtering. CyberArk covers CCP lookup only.
