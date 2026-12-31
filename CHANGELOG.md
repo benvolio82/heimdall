@@ -1,5 +1,9 @@
 # Changelog
 
+## GitLab database placement (staged)
+- Default to the Linux package bundled PostgreSQL using a local socket. Hide separate database VM paths and associated VM services from functional, all-port and Architecture views and exports. Separate PostgreSQL remains an explicit optional profile. Other distributed GitLab roles remain conditional.
+- Show database placement and evidence guidance in the draft workbook and workspace.
+
 ## Connected product maps (staged)
 - Share functional component nodes across arrows for all non-AAP product families. Keep disconnected groups separate and retain port labels, direction, selection, existing AAP layout, and the grouped platform overlay. GitLab API is shown at the GitLab node only in the diagram.
 - Add conditional separate PostgreSQL, Redis and Sidekiq service paths from official GitLab documentation. Review local socket and network deployment choices before requesting rules. Catalogue unchanged.

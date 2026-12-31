@@ -324,6 +324,7 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <strong>VM services</strong><div class="pickGrid" id="servicePicks"></div>
 <small>One VM per role assumed. Includes alternative listeners. Nutanix and OpenShift cover core services only. ServiceNow and NetBackup use RHEL here. Review each agent locally.</small></div>
 <select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
+<div id="gitlabDBPanel" hidden><label for="gitlabDB">GitLab database placement</label><select id="gitlabDB" aria-label="GitLab database placement"><option value="bundled">Bundled · local PostgreSQL</option><option value="external">Separate PostgreSQL VM</option></select><small id="gitlabDBNote"></small></div>
 <div id="vmControls" hidden>
 <strong>1 · RHEL VMs (up to 16)</strong><select id="vmPick" aria-label="Plan VM"></select>
 <div class="vmButtons"><button id="vmAdd">Add VM</button><button id="vmRemove">Remove</button></div>
@@ -359,6 +360,7 @@ showControls(!window.matchMedia?.('(max-width:1050px)').matches);
 $('mapMode').value=window.matchMedia?.('(max-width:740px)').matches?'ports':'overview';
 $('toggleControls').onclick=()=>showControls($('controls').hidden);
 $('version').value='26';
+$('gitlabDB').value='bundled';$('gitlabDB').onchange=()=>{selectedPath='';renderFamily()};
 $('version').onchange=renderFamily;
 let builtIn=true;
 
@@ -622,6 +624,8 @@ function referencePaths(v,extras){
  }
  return rows;
 }
+function gitlabDBLabel(){return $('gitlabDB').value==='external'?'Separate PostgreSQL VM':'Bundled PostgreSQL · local socket'}
+function gitlabDBScope(r){return $('gitlabDB').value==='external'||![r.source,r.destination].includes('GitLab PostgreSQL')}
 function baseFamily(v=$('version').value,all=$('familyScope').value==='all',k=familyKey()){
  if(builtIn&&k==='AAP'&&(v==='24'||all)){
   const functional=v==='24'?referencePaths(v,false)
@@ -634,7 +638,8 @@ function baseFamily(v=$('version').value,all=$('familyScope').value==='all',k=fa
  if(!builtIn)return matches;
  if(k==='AAP')return [...matches,...functionalExtensions('AAP',v)];
  const base=all?matches.filter(originalReference):matches;
- return [...base,...extraProductRows(k),...functionalExtensions(k,v)];
+ const paths=[...base,...extraProductRows(k),...functionalExtensions(k,v)];
+ return k==='GitLab'?paths.filter(gitlabDBScope):paths;
 }
 function familyData(v=$('version').value,all=$('familyScope').value==='all'){
  const rs=baseFamily(v,all);
@@ -743,7 +748,7 @@ function planRows(){
   return pair?(dir!=='reverse'&&from===a&&to===b)||(dir!=='forward'&&from===b&&to===a):planProducts.has(from)&&planProducts.has(to);
  });
  const profile=pair?[a,b]:[...planProducts];
- const title=profile.includes('AAP')?profileNames[v]+' · Architecture':'Architecture';
+ const title=(profile.includes('AAP')?profileNames[v]+' · Architecture':'Architecture')+(!pair&&profile.includes('GitLab')?' · GitLab '+gitlabDBLabel():'');
  if(!pair)for(const k of profile){
   if(!familyPatterns[k])continue;
   const base=baseFamily(v,true,k);
@@ -943,6 +948,9 @@ function renderExplorer(){
  for(const m of ['single','pair','plan','vm'])$(m+'Mode').setAttribute('aria-pressed',String(m===explorer));
  $('familySelect').hidden=!single;$('pairControls').hidden=!pair;$('planControls').hidden=explorer!=='plan';
  $('vmControls').hidden=explorer!=='vm';
+ const gitlab=builtIn&&((single&&familyKey()==='GitLab')||(explorer==='plan'&&planProducts.has('GitLab')));
+ $('gitlabDBPanel').hidden=!gitlab;
+ if(gitlab)$('gitlabDBNote').textContent=$('gitlabDB').value==='bundled'?'Database is local; no separate database VM or database firewall rule. Remote Sidekiq to a TCP-enabled bundled DB needs local review. Other remote roles are conditional.':'Separate database VM candidate; confirm configured listener and remote roles.';
  $('routeStrip').replaceChildren();
  if(single)return;
  for(const key of ['profileDownloads','layerPanel','hostType','familyScope'])$(key).hidden=true;
@@ -1029,7 +1037,7 @@ function selectPath(id){
 }
 let mapLabelById=new Map();
 function renderMapControls(rs,k){
- const scope=k+'|'+$('version').value+'|'+hostType()+'|'+builtIn;
+ const scope=k+'|'+$('version').value+'|'+hostType()+'|'+builtIn+($('gitlabDBPanel').hidden?'':'|'+$('gitlabDB').value);
  if(scope!==groupScope){groupScope=scope;collapsedGroups.clear();selectedPath='';graphZoom=1;$('mapSearch').value='';}
  latestMapRows=rs;
  $('mapSearchCount').textContent=$('mapSearch').value.trim()?visibleMapRows(rs).length+' matching visible paths · Excel scope unchanged':'';
@@ -1246,7 +1254,9 @@ function drawOverview(rs,k){
  }
  for(const {name,x,y,w,h,group} of nodes){
   add('rect',{class:'map-node','data-component':name,x:x-w/2,y:y-h/2,width:w,height:h,rx:8,fill:name===focus?'#bde8df':'#eef5f6',stroke:'#9db4b7'});
-  const t=add('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#20323c'},name);
+  const bundled=connected&&k==='GitLab'&&name==='GitLab'&&$('gitlabDB').value!=='external';
+  const t=add('text',{x,y:y+(bundled?-3:5),'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#20323c'},name);
+  if(bundled)add('text',{x,y:y+17,'text-anchor':'middle','font-size':11,fill:'#425969'},'Bundled PostgreSQL · local socket');
   if(name.length*8>w-18){t.setAttribute('textLength',w-18);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
   if(group)continue;
   t.style.cursor='pointer';t.setAttribute('tabindex','0');t.setAttribute('role','button');t.setAttribute('aria-label','Inspect '+name);
@@ -1270,7 +1280,7 @@ function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPa
 const multi=explorer!=='single',k=multi?'selected':familyKey(),rs=explorer==='vm'?vmRows($('version').value):multi?planRows():familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
 $('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · paths are conditional where configured. Keep private data offline.';
 renderMapControls(rs,multi?explorer+'|'+$('fromProduct').value+'|'+$('toProduct').value+'|'+$('direction').value:k);
-if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);else if(k!=='AAP')$('familySummary').textContent+=' Shared component map · platform service paths grouped separately.';const visible=visibleMapRows(rs);drawOverview(visible,k);
+if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);else if(k!=='AAP')$('familySummary').textContent+=' Shared component map · platform service paths grouped separately.';if(explorer==='single'&&k==='GitLab'&&builtIn)$('familySummary').textContent+=' · '+gitlabDBLabel();const visible=visibleMapRows(rs);drawOverview(visible,k);
 const list=$('familyRelations');const exportButton=button(multi?'Excel · plan':'Excel · view',()=>multi?exportDraft(rs,explorer==='vm'?'Heimdall_AAP_'+$('version').value+'_VM_Draft.xlsx':'Heimdall_Architecture_Draft.xlsx'):exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
 if(rs.length&&!visible.length)list.append(e('p','No visible paths. Expand a group or clear the search.','muted'));
 if(!rs.length&&multi)return;
@@ -1314,7 +1324,7 @@ function aapScope(){return builtIn&&$('familySelect').value==='AAP'}
 function tagProfile(v,all){
  return familyData(v,all||$('familyScope').value==='all').map(r=>{
   const copy={...r};
-  profileOf.set(copy,aapScope()?profileNames[v]:familyKey()+' · '+hostType());
+  profileOf.set(copy,aapScope()?profileNames[v]:familyKey()+' · '+hostType()+(familyKey()==='GitLab'?' · '+gitlabDBLabel():''));
   for(const map of [profileUse,inheritedReference,layerByRow])if(map.has(r))map.set(copy,map.get(r));
   return copy;
  });
@@ -1333,6 +1343,7 @@ const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCas
 pm.push([rid,r.source,'',r.destination,'',r.port,p,[...new Set(rr.map(x=>x.purpose))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,x.source,x.source_zone,x.destination,x.destination_zone,x.port,p,x.purpose,x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
 const instructions=[['Item','Instructions'],['Purpose','Draft firewall clearance matrix. Generic role labels, not architecture.'],['Before forum','Use PM Matrix as the sole IP/CIDR entry sheet. Join by Rule ID to Engineering Detail for conditions and evidence. Confirm source/destination and port; populate addresses only in approved local storage.'],['Unknown / alternatives','Resolve unknown values and choose applicable alternatives. Do not request every candidate.'],['Requirement','Conditional means applicability must be established; Mandatory and Optional are local assessments, not approval. Mixed labels require review.'],['Validation','Owner-attested verified records still require local review and approval.'],['Scope','Selection does not approve a firewall rule. Impact describes a possible first-level symptom, not a confirmed root cause. No live connectivity testing.'],['Deduplication','TCP and UDP split; exact role, zone, port and transport matches grouped in PM Matrix. Engineering Detail retains each contributing record. Overlapping ranges and IP-level duplicates require local review.'],['Use Case','Possible generic planning contexts only. Grouped rows list all contributing labels; Engineering Detail retains labels per record. Unclassified (local) requires a local owner assessment. Not an approval.']];
 if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Coverage','Partial planning scenarios only. Confirm actual job origin and listeners. Missing paths do not imply no rules are needed. CyberArk covers CCP lookup only.']);
+if(rs.some(r=>profileOf.get(r)?.includes('Bundled PostgreSQL')))instructions.push(['GitLab database','Bundled PostgreSQL on the GitLab host uses a local socket by default. Separate database paths and VM baseline excluded. If an external component uses a TCP-enabled bundled database, confirm target and port separately. Other remote GitLab roles remain conditional. https://docs.gitlab.com/administration/package_information/defaults/']);
 if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
 if(report)instructions.push(['VM scope',profileNames[report.version]+' · '+(report.extras?'Includes additional candidates':'Standard paths only')+'. Integrations excluded. Confirm replica pairs, placement, agents and local routing. Unassigned roles: '+(report.missing.join(', ')||'none')]);
 const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(report?[5,6].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join(''):'')+'</Types>';

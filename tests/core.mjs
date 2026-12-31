@@ -199,10 +199,10 @@ for(const key of ['rpm','container','both']){
  console.log(key,run('planningGroups('+key+').length'),'draft matrix rows');
 }
 
-const expectedFlows={'Dynatrace':45,'Nutanix':12,'OpenShift':13,'Tenable':14,'GitLab':8,'Carbon Black':1,'ServiceNow':3,'Splunk':3,'WSUS':2,'SEPM':2,'SolarWinds':3,'NetBackup':3};
+const expectedFlows={'Dynatrace':45,'Nutanix':12,'OpenShift':13,'Tenable':14,'GitLab':6,'Carbon Black':1,'ServiceNow':3,'Splunk':3,'WSUS':2,'SEPM':2,'SolarWinds':3,'NetBackup':3};
 for(const k of run('Object.keys(deployments)')){
  run("$('familySelect').value="+JSON.stringify(k)+";$('familyScope').value='all';renderFamily()");
- assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length"),k);
+ assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length")-(k==='GitLab'?1:0),k);
  assert(run("familyData().every(r=>r.evidence.startsWith('https://')&&!eligible(r))"),k);
  assert(run("familyData().filter(r=>inheritedReference.has(r)).every(r=>r.source!==r.destination&&r.requirement==='Conditional')"),k);
  const added=run("familyData().filter(r=>r.id.startsWith('FLOW-'))");
@@ -224,11 +224,20 @@ for(const k of run('Object.keys(deployments)')){
 }
 run("$('familySelect').value='GitLab';$('familyScope').value='all';renderFamily()");
 assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='GitLab'&&r.port==='443')"));
+assert.equal(run("$('gitlabDB').value"),'bundled');
+assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===5"));
+assert(run("familyData().every(r=>![r.source,r.destination].includes('GitLab PostgreSQL'))"));
+const bundled=Buffer.from(await run("workbook(tagProfile('26',true))").arrayBuffer());
+assert(bundled.includes(Buffer.from('Bundled PostgreSQL')));
+assert(!bundled.includes(Buffer.from('GitLab PostgreSQL')));
+run("$('gitlabDB').value='external';$('gitlabDB').onchange()");
 assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===6"));
 for(const [source,dest,port] of [['GitLab','GitLab PostgreSQL','5432'],['GitLab','GitLab Redis','6379'],['GitLab Sidekiq','GitLab PostgreSQL','5432'],['GitLab Sidekiq','GitLab Redis','6379'],['GitLab Sidekiq','GitLab Gitaly','8075']]){
  assert(run(`familyData().some(r=>r.source===${JSON.stringify(source)}&&r.destination===${JSON.stringify(dest)}&&r.port===${JSON.stringify(port)}&&r.requirement==='Conditional'&&!eligible(r))`));
 }
 assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='RHEL Apache-backed repository')"));
+run("$('gitlabDB').value='bundled';$('gitlabDB').onchange()");
+assert(run("familyData().every(r=>![r.source,r.destination].includes('GitLab PostgreSQL'))"));
 run("$('familySelect').value='Carbon Black';renderFamily()");
 assert(run("familyData().some(r=>r.source.endsWith('minion')&&r.destination.endsWith('primary')&&r.port==='5002')"));
 assert(!run("familyData().some(r=>r.source.endsWith('primary')&&r.port==='5002')"));
@@ -271,6 +280,7 @@ for(const v of ['24','26']){
  assert(run("latestMapRows.some(r=>r.source==='GitLab Runner'&&r.destination==='DNS resolver')"));
  assert(run("latestMapRows.some(r=>r.source==='AAP execution node'&&r.destination==='DNS resolver')"));
  assert(run("latestMapRows.some(r=>r.source==='GitLab Runner'&&r.destination==='GitLab')"));
+ assert(run("latestMapRows.every(r=>![r.source,r.destination].includes('GitLab PostgreSQL'))"));
  assert(run("latestMapRows.some(r=>r.source==='AAP platform gateway')") === (v==='26'));
 }
 console.log('PASS integration direction, both profiles, architecture overlays and candidate isolation');
