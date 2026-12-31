@@ -7,14 +7,16 @@ import assert from 'node:assert/strict';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const tmp=await mkdtemp(join(tmpdir(),'heimdall-smoke-'));
 const executable=process.env.CHROME_BIN||'google-chrome';
-const port=9223;
-const child=spawn(executable,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--remote-debugging-port='+port,'--user-data-dir='+join(tmp,'profile'),'about:blank'],{stdio:'ignore'});
-let launchError;child.on('error',e=>{launchError=e});
+let port;
+const child=spawn(executable,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-gpu','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+join(tmp,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
+let browserLog='';child.stderr.on('data',chunk=>{browserLog=(browserLog+chunk).slice(-6000)});
+let launchError;child.on('error',e=>{launchError=e});child.on('exit',(code,signal)=>{launchError=Error('Chromium exited '+code+' '+signal+' '+browserLog)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function until(fn){let last;for(let i=0;i<100;i++){if(launchError)throw launchError;try{const v=await fn();if(v)return v}catch(e){last=e}await sleep(100)}throw Error('Timed out: '+(last||''))}
+async function until(fn){let last;for(let i=0;i<300;i++){if(launchError)throw launchError;try{const v=await fn();if(v)return v}catch(e){last=e}await sleep(100)}throw Error('Timed out: '+(last||'')+' '+browserLog)}
 let ws,seq=0;
 const pending=new Map(),pageErrors=[],external=[];
 try{
+ port=await until(async()=>Number((await readFile(join(tmp,'profile','DevToolsActivePort'),'utf8')).split('\n')[0]));
  const tabs=await until(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return r.ok?await r.json():null});
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
@@ -25,7 +27,7 @@ try{
  await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
  const nav=await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});if(nav.errorText)throw Error(nav.errorText);
- await until(()=>evaluate("document.querySelector('#count')?.textContent==='96'"));
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='100'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#selectVisible').click()");
@@ -33,7 +35,7 @@ try{
  await evaluate("document.querySelector('#draft').click()");
  const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
  const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));assert(bytes.includes(Buffer.from('PM Matrix')));assert(bytes.includes(Buffer.from('Engineering Detail')));
- assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 96 rules (Excel)');
+ assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 100 rules (Excel)');
  await evaluate("document.querySelector('#draftAll').click()");
  const allFilename='Heimdall_All_Rules_Draft_Firewall_Matrix.xlsx';
  await until(async()=> (await readdir(tmp)).includes(allFilename));
@@ -63,6 +65,30 @@ try{
  assert.equal(await evaluate("document.querySelector('#focus').value"),'AAP execution node');
  assert(await evaluate("document.querySelector('#checklistNote').textContent.includes('delegated tasks')"));
  assert(await evaluate("document.querySelector('#rows').textContent.includes('Windows tenant VM')"));
+ // Whole family, direction, opt-in baseline, and actual scoped XLSX.
+ assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
+ const productCount=await evaluate("familyData().length");
+ assert(productCount>10);
+ assert(await evaluate("familyData().some(r=>r.id==='H-054')"));
+ await evaluate("document.querySelector('#familyScope').value='deployment';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
+ assert.equal(await evaluate("familyData().length"),productCount);
+ await evaluate("document.querySelector('#familyOptions input[data-rule-id=H-028]').click()");
+ assert.equal(await evaluate("familyData().length"),productCount+8);
+ assert(await evaluate("familyData().some(r=>r.source==='AAP PostgreSQL'&&r.destination==='RHEL Apache-backed repository'&&r.port==='443')"));
+ await evaluate("document.querySelector('#familyRelations button').click()");
+ const productFilename='Heimdall_Product_Draft.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(productFilename));
+ const scopedXml=(await readFile(join(tmp,productFilename))).toString('utf8');
+ assert(scopedXml.includes('H-028@AAP PostgreSQL')&&scopedXml.includes('H-054')&&!scopedXml.includes('>H-001</t>'));
+ assert(scopedXml.includes('DRAFT — not approved')&&scopedXml.includes('VM Creation'));
+ await evaluate("[...document.querySelectorAll('#familyGraph svg text')].find(n=>n.textContent==='RHEL Apache-backed repository').dispatchEvent(new MouseEvent('click'))");
+ assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
+ for(const family of ['Carbon Black','Dynatrace','ServiceNow','GitLab']){
+   await evaluate("document.querySelector('#familySelect').value="+JSON.stringify(family)+";document.querySelector('#familySelect').dispatchEvent(new Event('change'))");
+   assert(await evaluate("familyData().length>0"));
+   assert(await evaluate("document.querySelectorAll('#familyGraph svg rect').length>1"));
+ }
+ await evaluate("document.querySelector('#familySelect').value='AAP';document.querySelector('#familySelect').dispatchEvent(new Event('change'));document.querySelector('#familyScope').value='product';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
  assert(await evaluate("document.querySelector('#draftAll').getBoundingClientRect().width>0"));
