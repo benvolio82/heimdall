@@ -25,7 +25,7 @@ try{
  await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
  const nav=await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});if(nav.errorText)throw Error(nav.errorText);
- await until(()=>evaluate("document.querySelector('#count')?.textContent==='96'"));
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='100'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#selectVisible').click()");
@@ -33,7 +33,7 @@ try{
  await evaluate("document.querySelector('#draft').click()");
  const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
  const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));assert(bytes.includes(Buffer.from('PM Matrix')));assert(bytes.includes(Buffer.from('Engineering Detail')));
- assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 96 rules (Excel)');
+ assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 100 rules (Excel)');
  await evaluate("document.querySelector('#draftAll').click()");
  const allFilename='Heimdall_All_Rules_Draft_Firewall_Matrix.xlsx';
  await until(async()=> (await readdir(tmp)).includes(allFilename));
@@ -63,6 +63,30 @@ try{
  assert.equal(await evaluate("document.querySelector('#focus').value"),'AAP execution node');
  assert(await evaluate("document.querySelector('#checklistNote').textContent.includes('delegated tasks')"));
  assert(await evaluate("document.querySelector('#rows').textContent.includes('Windows tenant VM')"));
+ // Whole family, direction, opt-in baseline, and actual scoped XLSX.
+ assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
+ const productCount=await evaluate("familyData().length");
+ assert(productCount>10);
+ assert(await evaluate("familyData().some(r=>r.id==='H-054')"));
+ await evaluate("document.querySelector('#familyScope').value='deployment';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
+ assert.equal(await evaluate("familyData().length"),productCount);
+ await evaluate("document.querySelector('#familyOptions input[data-rule-id=H-028]').click()");
+ assert.equal(await evaluate("familyData().length"),productCount+8);
+ assert(await evaluate("familyData().some(r=>r.source==='AAP PostgreSQL'&&r.destination==='RHEL Apache-backed repository'&&r.port==='443')"));
+ await evaluate("document.querySelector('#familyRelations button').click()");
+ const productFilename='Heimdall_Product_Draft.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(productFilename));
+ const scopedXml=(await readFile(join(tmp,productFilename))).toString('utf8');
+ assert(scopedXml.includes('H-028@AAP PostgreSQL')&&scopedXml.includes('H-054')&&!scopedXml.includes('>H-001</t>'));
+ assert(scopedXml.includes('DRAFT')&&scopedXml.includes('Candidate'));
+ await evaluate("[...document.querySelectorAll('#familyGraph svg text')].find(n=>n.textContent==='RHEL Apache-backed repository').dispatchEvent(new MouseEvent('click'))");
+ assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
+ for(const family of ['Carbon Black','Dynatrace','ServiceNow','GitLab']){
+   await evaluate("document.querySelector('#familySelect').value="+JSON.stringify(family)+";document.querySelector('#familySelect').dispatchEvent(new Event('change'))");
+   assert(await evaluate("familyData().length>0"));
+   assert(await evaluate("document.querySelectorAll('#familyGraph svg rect').length>1"));
+ }
+ await evaluate("document.querySelector('#familySelect').value='AAP';document.querySelector('#familySelect').dispatchEvent(new Event('change'));document.querySelector('#familyScope').value='product';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
  assert(await evaluate("document.querySelector('#draftAll').getBoundingClientRect().width>0"));

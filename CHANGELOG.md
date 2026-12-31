@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0 — Deployment intelligence (review candidate)
+- Whole-family topology and directional connections for 13 product families; 100 generic reference candidates, including Dynatrace and ServiceNow MID Server. Coverage remains incomplete.
+- AAP deployment scope optionally inherits selected RHEL shared-service rules across eight reference module roles, assuming separate VMs. No baseline rules enabled by default; confirm versions, alternatives and actual placement.
+- Scoped draft Excel exports use the same connection set as the map. No inherited candidate is eligible for verified export.
+- Browser regression covers family switching, repository direction, scoped download and mobile layout; generated HTML reproducibility and existing approval gates retained.
+
 ## 1.5 — Engineering diagnosis (review candidate)
 - Add possible generic use cases to all existing 96 reference records without changing the catalogue.
 - Search product plus known error phrases/codes; concise impact, error, first check, interpretation and escalation; advanced evidence expandable.
