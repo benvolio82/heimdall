@@ -1960,7 +1960,7 @@
     "story": "Collect and forward monitored host telemetry",
     "impact": "Host telemetry may be delayed or unavailable.",
     "diagnostics": "Check the configured ActiveGate endpoint, OneAgent connection state and ActiveGate listener; confirm TLS trust and local proxy settings if used.",
-    "evidence": "https://docs.dynatrace.com/latest/ingest/dynatrace-activegate/supported-connectivity-schemes-for-activegates",
+    "evidence": "https://docs.dynatrace.com/docs/ingest-from/dynatrace-activegate-classic/installation/linux/linux-default-settings-classic",
     "remarks": "Conditional: verify deployment and configured port.",
     "source_zone": "Infrastructure",
     "destination_zone": "Infrastructure",
@@ -1968,7 +1968,7 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Dynatrace ActiveGate supported connectivity schemes",
+    "evidence_scope": "Dynatrace Classic Linux ActiveGate default port usage",
     "requirement": "Conditional"
   },
   {
@@ -1981,7 +1981,7 @@
     "story": "Send monitored data and receive configuration",
     "impact": "Telemetry forwarding and configuration delivery may fail or be delayed.",
     "diagnostics": "Check ActiveGate health, configured cluster endpoint, TLS trust and outbound connectivity.",
-    "evidence": "https://docs.dynatrace.com/latest/ingest/dynatrace-activegate/supported-connectivity-schemes-for-activegates",
+    "evidence": "https://docs.dynatrace.com/docs/ingest-from/dynatrace-activegate-classic/installation/linux/linux-default-settings-classic",
     "remarks": "Conditional: confirm the actual deployment mode.",
     "source_zone": "Infrastructure",
     "destination_zone": "Infrastructure",
@@ -1989,7 +1989,7 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "Dynatrace ActiveGate supported connectivity schemes",
+    "evidence_scope": "Dynatrace Classic Linux ActiveGate default port usage",
     "requirement": "Conditional"
   },
   {
@@ -2023,7 +2023,7 @@
     "story": "Run approved Windows discovery or orchestration actions",
     "impact": "Windows discovery or orchestration may fail or be incomplete.",
     "diagnostics": "Confirm the MID Server initiates WinRM HTTPS and the listener/certificate are valid.",
-    "evidence": "https://www.servicenow.com/content/dam/servicenow-assets/public/en-us/doc-type/resource-center/white-paper/wp-itom-visibility-security-overview.pdf#page=6",
+    "evidence": "https://www.servicenow.com/docs/r/servicenow-platform/mid-server/mid-server-parameters.html",
     "remarks": "Conditional: select only when MID Server uses WinRM HTTPS.",
     "source_zone": "Infrastructure",
     "destination_zone": "Tenant",
@@ -2031,7 +2031,7 @@
     "tenant_clearance": "Unknown",
     "owner": "",
     "evidence_class": "Official product documentation",
-    "evidence_scope": "ServiceNow ITOM Visibility security overview",
+    "evidence_scope": "ServiceNow MID Server WinRM HTTPS port parameter",
     "requirement": "Conditional"
   }
 ]

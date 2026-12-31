@@ -7,14 +7,16 @@ import assert from 'node:assert/strict';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const tmp=await mkdtemp(join(tmpdir(),'heimdall-smoke-'));
 const executable=process.env.CHROME_BIN||'google-chrome';
-const port=9223;
-const child=spawn(executable,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--remote-debugging-port='+port,'--user-data-dir='+join(tmp,'profile'),'about:blank'],{stdio:'ignore'});
-let launchError;child.on('error',e=>{launchError=e});
+let port;
+const child=spawn(executable,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-gpu','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+join(tmp,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
+let browserLog='';child.stderr.on('data',chunk=>{browserLog=(browserLog+chunk).slice(-6000)});
+let launchError;child.on('error',e=>{launchError=e});child.on('exit',(code,signal)=>{launchError=Error('Chromium exited '+code+' '+signal+' '+browserLog)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function until(fn){let last;for(let i=0;i<100;i++){if(launchError)throw launchError;try{const v=await fn();if(v)return v}catch(e){last=e}await sleep(100)}throw Error('Timed out: '+(last||''))}
+async function until(fn){let last;for(let i=0;i<300;i++){if(launchError)throw launchError;try{const v=await fn();if(v)return v}catch(e){last=e}await sleep(100)}throw Error('Timed out: '+(last||'')+' '+browserLog)}
 let ws,seq=0;
 const pending=new Map(),pageErrors=[],external=[];
 try{
+ port=await until(async()=>Number((await readFile(join(tmp,'profile','DevToolsActivePort'),'utf8')).split('\n')[0]));
  const tabs=await until(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return r.ok?await r.json():null});
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
