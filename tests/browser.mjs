@@ -27,7 +27,7 @@ try{
  await call('Page.setDownloadBehavior',{behavior:'allow',downloadPath:tmp});
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
  const nav=await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});if(nav.errorText)throw Error(nav.errorText);
- await until(()=>evaluate("document.querySelector('#count')?.textContent==='100'"));
+ await until(()=>evaluate("document.querySelector('#count')?.textContent==='104'"));
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#selectVisible').click()");
@@ -35,7 +35,7 @@ try{
  await evaluate("document.querySelector('#draft').click()");
  const filename=await until(async()=> (await readdir(tmp)).find(n=>n.endsWith('.xlsx')));
  const bytes=await readFile(join(tmp,filename));assert.equal(bytes.subarray(0,2).toString(),'PK');assert(bytes.includes(Buffer.from('Source IP/CIDR')));assert(bytes.includes(Buffer.from('DRAFT')));assert(bytes.includes(Buffer.from('PM Matrix')));assert(bytes.includes(Buffer.from('Engineering Detail')));
- assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 100 rules (Excel)');
+ assert.equal(await evaluate("document.querySelector('#draftAll').textContent"),'Export all 104 rules (Excel)');
  await evaluate("document.querySelector('#draftAll').click()");
  const allFilename='Heimdall_All_Rules_Draft_Firewall_Matrix.xlsx';
  await until(async()=> (await readdir(tmp)).includes(allFilename));
@@ -75,7 +75,7 @@ try{
  await evaluate("document.querySelector('#familyOptions input[data-rule-id=H-028]').click()");
  assert.equal(await evaluate("familyData().length"),productCount+8);
  assert(await evaluate("familyData().some(r=>r.source==='AAP PostgreSQL'&&r.destination==='RHEL Apache-backed repository'&&r.port==='443')"));
- await evaluate("document.querySelector('#familyRelations button').click()");
+ await evaluate("document.querySelector('#scopeExport button').click()");
  const productFilename='Heimdall_Product_Draft.xlsx';
  await until(async()=> (await readdir(tmp)).includes(productFilename));
  const scopedXml=(await readFile(join(tmp,productFilename))).toString('utf8');
@@ -139,9 +139,33 @@ try{
  assert(await evaluate("document.querySelector('#details .diag-more').open"));
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Diagnosis mobile overflow');
  // Exercise actual controls with every optional baseline enabled as a stress fixture.
- await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'));$('familyScope').value='deployment';$('familyScope').dispatchEvent(new Event('change'));for(let i=0;i<12;i++)$('familyOptions').querySelector('input:not(:checked)')?.click()");
- assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),116);
+ await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'));$('familyScope').value='deployment';$('familyScope').dispatchEvent(new Event('change'));for(let i=0;i<24;i++)$('familyOptions').querySelector('input:not(:checked)')?.click()");
+ assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),212);
  assert.equal(await evaluate("familyData().filter(eligible).length"),0);
+ await evaluate("$('expandMap').click();$('layerView').value='platform';$('layerView').onchange();$('vmRole').value='AAP PostgreSQL';$('vmRole').onchange()");
+ assert.equal(await evaluate("familyData().length"),24);
+ await verifyPaths();
+ assert(await evaluate("familyData().some(r=>r.source==='NetBackup media server'&&r.destination==='AAP PostgreSQL')"));
+ assert(await evaluate("familyData().some(r=>r.source==='AAP PostgreSQL'&&r.destination==='Dynatrace ActiveGate')"));
+ assert(await evaluate("familyData().some(r=>r.destination==='Active Directory domain controller')"));
+ assert(await evaluate("familyData().some(r=>r.destination==='DNS resolver')"));
+ await evaluate("$('mapMode').value='overview';$('mapMode').onchange()");
+ await verifyOverview();
+ await evaluate("$('expandMap').click();$('layerView').value='combined';$('vmRole').value='';$('vmRole').onchange()");
+ assert.equal(await evaluate("familyData().length"),212);
+ await evaluate("$('version').value='24';$('version').onchange();$('familyScope').value='all';$('familyScope').onchange()");
+ assert.equal(await evaluate('familyData().length'),166);
+ await verifyOverview();await verifyPaths();
+ await evaluate("$('bothProfiles').click()");
+ const bothFile='Heimdall_AAP_Both_Draft.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(bothFile));
+ const combined=(await readFile(join(tmp,bothFile))).toString('utf8');
+ assert(combined.includes('Master Matrix')&&combined.includes('AAP 2.4 · RPM')&&combined.includes('AAP 2.6 · Containerised'));
+ await evaluate("$('version').value='26';$('version').onchange()");
+ assert.equal(await evaluate('familyData().length'),225);
+ await verifyOverview();await verifyPaths();
+ await evaluate("$('familyScope').value='deployment';$('familyScope').onchange();showControls(true);$('toggleControls').click()");
+ assert(await evaluate("$('controls').hidden&&$('workspace').getBoundingClientRect().top<document.querySelector('.bar').getBoundingClientRect().top"));
  for(const width of [320,390,768,1360]){
    await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
    for(const name of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
@@ -158,7 +182,7 @@ try{
      })`),name+' path overlap at '+width);
    }
  }
- console.log('PASS 13 families at 320, 390, 768 and 1360 px, 116 AAP paths including alternatives, draft gates');
+ console.log('PASS 13 families at 320, 390, 768 and 1360 px, 212 AAP paths including alternatives, draft gates');
  await evaluate("$('backup').click()");
  const packPath=join(tmp,'Heimdall_knowledge_pack.json');
  const pack=await until(async()=>JSON.parse(await readFile(packPath,'utf8')));
@@ -171,6 +195,7 @@ try{
    const original=window.confirm;
    try{window.confirm=()=>true;await $('file').onchange()}finally{window.confirm=original}
  })()`);
+ assert(await evaluate("$('version').hidden&&$('aapDownloads').hidden"));
  assert.equal(await evaluate("records[0].id"),catalogue.at(-1).id);
  await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'))");
  assert.equal(await evaluate("familyData().length"),20);
