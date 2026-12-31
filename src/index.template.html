@@ -1021,7 +1021,7 @@ const prerequisiteEvidence=[
     "version": "24",
     "os": "RHEL 8.10+ (8.x)",
     "architecture": "x86_64 (reference subset)",
-    "role": "Installation host / setup",
+    "role": "Installation setup / automation controller",
     "name": "ansible-core",
     "kind": "explicit prerequisite",
     "phase": "installation",
@@ -1061,7 +1061,7 @@ const prerequisiteEvidence=[
     "version": "24",
     "os": "RHEL 9.6+ (9.x)",
     "architecture": "x86_64 (reference subset)",
-    "role": "Installation host / setup",
+    "role": "Installation setup / automation controller",
     "name": "ansible-core",
     "kind": "explicit prerequisite",
     "phase": "installation",
@@ -1121,12 +1121,12 @@ const prerequisiteEvidence=[
     "version": "26",
     "os": "RHEL 9.6+ (9.x)",
     "architecture": "x86_64 (reference subset)",
-    "role": "Platform runtime / built-in execution environments",
+    "role": "Platform operation",
     "name": "ansible-core",
-    "kind": "image-contained",
+    "kind": "bundled runtime",
     "phase": "operation",
     "requirement": "required",
-    "detail": "Platform operation uses 2.16; not a host RPM upgrade instruction. Verify image digest and inventory.",
+    "detail": "Platform bundles ansible-core 2.16 for operation. Exact image/package inventory is not established by this table.",
     "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
     "section": "System configuration, ansible-core",
     "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
@@ -1214,23 +1214,128 @@ const prerequisiteEvidence=[
     "confidence": "Official documentation supports scoped requirement",
     "baseline": "Unknown — compare exact local image and repository snapshot",
     "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP24-hstore-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "External RHEL PostgreSQL server for automation hub",
+    "name": "postgresql-contrib",
+    "kind": "explicit prerequisite",
+    "phase": "installation / database migration",
+    "requirement": "conditional",
+    "detail": "For external PostgreSQL, hstore must be enabled before hub installation. Red Hat identifies postgresql-contrib as its RHEL RPM, not automatically installed with PostgreSQL server. Confirm matching database stream and local package presence.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.5.2 Enabling the hstore extension, procedure step 2",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation with external RHEL PostgreSQL (matching supported stream)"
+  },
+  {
+    "id": "AAP24-firewalld-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "HA automation hub nodes hosting network storage",
+    "name": "firewalld",
+    "kind": "explicit prerequisite",
+    "phase": "before installation",
+    "requirement": "conditional",
+    "detail": "Required by the documented procedure only when HA automation hub uses network storage on the hub nodes themselves. Check presence and approved firewall configuration.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.3.1.2 Installing firewalld for network storage",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation; HA hub with network storage on hub nodes"
+  },
+  {
+    "id": "AAP24-hstore-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "External RHEL PostgreSQL server for automation hub",
+    "name": "postgresql-contrib",
+    "kind": "explicit prerequisite",
+    "phase": "installation / database migration",
+    "requirement": "conditional",
+    "detail": "For external PostgreSQL, hstore must be enabled before hub installation. Red Hat identifies postgresql-contrib as its RHEL RPM, not automatically installed with PostgreSQL server. Confirm matching database stream and local package presence.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.5.2 Enabling the hstore extension, procedure step 2",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation with external RHEL PostgreSQL (matching supported stream)"
+  },
+  {
+    "id": "AAP24-firewalld-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "HA automation hub nodes hosting network storage",
+    "name": "firewalld",
+    "kind": "explicit prerequisite",
+    "phase": "before installation",
+    "requirement": "conditional",
+    "detail": "Required by the documented procedure only when HA automation hub uses network storage on the hub nodes themselves. Check presence and approved firewall configuration.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.3.1.2 Installing firewalld for network storage",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation; HA hub with network storage on hub nodes"
+  },
+  {
+    "id": "AAP26-icu",
+    "product": "AAP",
+    "version": "26",
+    "os": "AAP host: RHEL 9.6+ (9.x); external DB OS not established",
+    "architecture": "AAP host x86_64; external DB architecture not established",
+    "role": "Customer-provided external PostgreSQL",
+    "name": "ICU",
+    "kind": "runtime capability",
+    "phase": "database operation",
+    "requirement": "conditional",
+    "detail": "External PostgreSQL must support International Components for Unicode. No exact RPM or external database operating system is established by this requirement.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "section": "System configuration, Database requirements",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation; customer-provided external PostgreSQL"
   }
 ];
 const prerequisiteBaselineRefs=[
- ['RHEL 8','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/epub/system_design_guide/assembly_pcs-operation-system-design-guide'],
+ ['RHEL 8','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/interactively_installing_rhel_from_installation_media/customizing-the-system-in-the-installer_rhel-installer'],
  ['RHEL 9','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/interactively_installing_rhel_from_installation_media/customizing-the-system-in-the-installer_rhel-installer']
 ];
 function prerequisiteMatches(picks,v,query,mode='auto'){
  const q=swNormal(query);
- return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&d.version===v));
+ return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q&&(mode!=='rpm'||!['runtime capability','bundled runtime'].includes(d.kind))||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&d.version===v));
 }
 function prerequisiteCoverage(){
  return products.map(k=>({product:k,status:k==='AAP'?'Partial scoped prerequisite evidence':k==='Tenable'?'Unverified: historical Nessus 10.8 installation reference requires archived-source recheck':'Pending source audit'}));
+}
+function prerequisiteExport(ds){
+ const mapped=ds.map(d=>({product:d.product,role:d.role,component:d.name,type:d.kind+' · '+d.phase,condition:d.requirement+' · '+d.detail,url:d.url,version:d.version,scope:d.confidence+' · '+d.os+' · '+d.architecture+' · '+d.variant+' · checked '+d.checked,check:d.baseline+' · '+d.section,checkUrl:d.scopeUrl,advisory:'https://access.redhat.com/security/cve/'}));
+ const rs=softwareReviewExport(mapped,[]);scopeForExport.set(rs,[['Review scope','Scoped prerequisite evidence only; legacy relationships excluded'],...prerequisiteCoverage().map(c=>['Prerequisite audit · '+c.product,c.status]),['Baseline','Compare exact installation media comps metadata and local golden image inventory; no extra-install or CVE verdict inferred']]);return rs;
 }
 function renderPrerequisites(panel){
  const ds=prerequisiteMatches(softwareScope(),$('version').value,softwareQuery,softwareMode);
  const section=e('details');section.open=ds.length>0;
  section.append(e('summary','Package & library prerequisites · '+ds.length+' scoped records'),e('p','Separate from the legacy component references above. Requirements do not prove installed presence or absence from a golden image. Only RHEL 8/9 references are included here; other OS and versions need separate evidence.','muted'));
+ const exportButton=button('Excel · prerequisite evidence',()=>exportDraft(prerequisiteExport(ds),'Heimdall_Prerequisite_Evidence.xlsx'));exportButton.disabled=!ds.length;section.append(exportButton);
  for(const d of ds){
   const card=e('div',undefined,'softwareCard');
   card.append(e('strong',d.product+' '+d.version[0]+'.'+d.version[1]+' · '+d.name),e('p',d.role+' · '+d.os+' · '+d.architecture+' · '+d.variant),e('p',d.kind+' · '+d.phase+' · '+d.requirement),e('p',d.detail),e('small',d.baseline+' · '+d.confidence+' · checked '+d.checked));
@@ -1248,18 +1353,19 @@ function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm
 function renderSoftware(){
  const panel=$('softwareList');panel.replaceChildren();
  if(!builtIn)return;
- const find=$('softwareFind'),options=[...new Set([...sw.flatMap(d=>[d.component,d.product]),...rpmExamples])].sort();
+ const find=$('softwareFind'),options=[...new Set([...sw.flatMap(d=>[d.component,d.product]),...rpmExamples,...prerequisiteEvidence.map(d=>d.name)])].sort();
  const placeholder=e('option','Search all components / products');placeholder.value='';find.replaceChildren(placeholder);
  for(const name of options){const o=e('option',name);o.value=name;find.append(o)}find.value=options.includes(softwareQuery)?softwareQuery:(softwareNames(softwareQuery)[0]||'');$('softwareName').value=softwareQuery;
  const deps=softwareMode==='rpm'&&softwareQuery?[]:[...softwareIdentity(softwareQuery),...softwareDependencies(softwareScope(),$('version').value,softwareQuery)];
  const packageRows=rpmScreening(softwareQuery),all=[...deps,...packageRows];
  const matched=softwareQuery?softwareNames(softwareQuery):[];
+ const prereqs=prerequisiteMatches(softwareScope(),$('version').value,softwareQuery,softwareMode);
  const count=new Set(all.map(d=>d.product)).size;
  const coverage=softwareQuery?dependencyCoverage(deps,packageRows):[];
  $('softwareMode').value=softwareMode;
  panel.append(e('p',deps.length+' software relationships · '+packageRows.length+' host/image screening candidates · '+count+' product families · '+(softwareQuery?'Across all reference profiles. Exact name or curated alias match; component matches take precedence over product names. ':'Selected product scope. ')+'No firewall ports inferred. Selected profile is not installed inventory or a CVE verdict.','muted'));
- if(softwareQuery)panel.append(e('p',(matched.length&&softwareMode!=='rpm'?'Matched: '+matched.join(' / '):rpmQuery(softwareQuery)?'RPM host screening: '+rpmQuery(softwareQuery)+' · verify package presence locally':swNormal(softwareQuery)==='sql'?'SQL is ambiguous. Choose Microsoft SQL Server, PostgreSQL or Windows Internal Database.':'No exact component or product match. Search by component name, not CVE ID or version.'),'muted'));
- if(!all.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
+ if(softwareQuery)panel.append(e('p',(matched.length&&softwareMode!=='rpm'?'Matched: '+matched.join(' / '):prereqs.length?'Scoped prerequisite match: '+softwareQuery:rpmQuery(softwareQuery)?'RPM host screening: '+rpmQuery(softwareQuery)+' · verify package presence locally':swNormal(softwareQuery)==='sql'?'SQL is ambiguous. Choose Microsoft SQL Server, PostgreSQL or Windows Internal Database.':'No exact component or product match. Search by component name, not CVE ID or version.'),'muted'));
+ if(!all.length&&!prereqs.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
  const exportBtn=button('Excel · software relationships',()=>{exportDraft(softwareReviewExport(all,coverage),'Heimdall_Software_Dependencies.xlsx')});exportBtn.disabled=!all.length;panel.append(exportBtn);
  panel.append(e('p','Legacy component references and host screening remain preliminary; exact-version source audit is ongoing.','muted'));renderPrerequisites(panel);
  if(coverage.length){
