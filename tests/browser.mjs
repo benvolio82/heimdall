@@ -153,6 +153,19 @@ try{
  await verifyOverview();
  await evaluate("$('expandMap').click();$('layerView').value='combined';$('vmRole').value='';$('vmRole').onchange()");
  assert.equal(await evaluate("familyData().length"),212);
+ await evaluate("$('version').value='24';$('version').onchange();$('familyScope').value='all';$('familyScope').onchange()");
+ assert.equal(await evaluate('familyData().length'),166);
+ await verifyOverview();await verifyPaths();
+ await evaluate("$('bothProfiles').click()");
+ const bothFile='Heimdall_AAP_Both_Draft.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(bothFile));
+ const combined=(await readFile(join(tmp,bothFile))).toString('utf8');
+ assert(combined.includes('Master Matrix')&&combined.includes('AAP 2.4 · RPM')&&combined.includes('AAP 2.6 · Containerised'));
+ await evaluate("$('version').value='26';$('version').onchange()");
+ assert.equal(await evaluate('familyData().length'),225);
+ await verifyOverview();await verifyPaths();
+ await evaluate("$('familyScope').value='deployment';$('familyScope').onchange();showControls(true);$('toggleControls').click()");
+ assert(await evaluate("$('controls').hidden&&$('workspace').getBoundingClientRect().top<document.querySelector('.bar').getBoundingClientRect().top"));
  for(const width of [320,390,768,1360]){
    await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
    for(const name of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
@@ -182,6 +195,7 @@ try{
    const original=window.confirm;
    try{window.confirm=()=>true;await $('file').onchange()}finally{window.confirm=original}
  })()`);
+ assert(await evaluate("$('version').hidden&&$('aapDownloads').hidden"));
  assert.equal(await evaluate("records[0].id"),catalogue.at(-1).id);
  await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'))");
  assert.equal(await evaluate("familyData().length"),20);

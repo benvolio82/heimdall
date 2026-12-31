@@ -1,6 +1,9 @@
 # Changelog
 
 ## Architecture workspace (staged)
+- Start on the map with collapsible filters. Choose AAP 2.4 RPM on separate VMs or 2.6 containerised. The generic register and impact explorer remain independent of the versioned reference maps.
+- Export the current view, all modelled candidates for one profile or both profiles together. Master Matrix uses the six use-case template fields. Profile-specific IDs separate identical paths. Check installer access, peer direction and alternatives before submission.
+- Version profiles target distributed HTTPS deployments. Hybrid nodes, custom integrations, insecure web listeners and site-specific HA layouts require separate review. Replacement packs use their own records.
 - Expand the map, choose functional and platform layers, and inspect an AAP role. Platform services are optional, with one RHEL VM assumed per role. Service selections apply across the profile.
 - Keep DNS and AD choices separate. Add Dynatrace OneAgent and four NetBackup 10.4 PBX client directions, keeping the API reference separate. Use the active scope for draft export.
 - 104 reference candidates, 112 transport rows. No tenant approval or configuration discovery.

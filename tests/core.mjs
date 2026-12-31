@@ -175,3 +175,26 @@ if(process.env.VM_EXPORT)fs.writeFileSync(process.env.VM_EXPORT,scopedVM);
 run("$('clearLayers').onclick()");
 assert.equal(run('familyData().length'),20);
 console.log('PASS independent DNS, layer reset, VM scope and draft service labels');
+
+run("$('version').value='24';$('familyScope').value='product';renderFamily()");
+assert.equal(run('familyData().length'),13);
+assert(run("familyData().some(r=>r.source==='API client'&&r.destination==='AAP automation controller'&&r.port==='443')"));
+run("$('familyScope').value='deployment';$('vmRole').value='AAP PostgreSQL';enabledBaseline.add('H-011');renderFamily()");
+assert.equal(run('familyData().length'),4);
+run("const rpm=tagProfile('24',true),container=tagProfile('26',true),both=[...rpm,...container]");
+assert.equal(run('rpm.length'),166);
+assert.equal(run('container.length'),225);
+assert(run("rpm.every(r=>!JSON.stringify(r).match(/AAP Redis|platform gateway|844[345]/))"));
+assert(run("container.some(r=>r.port==='16379')"));
+assert(run("both.every(r=>!eligible(r)&&r.evidence.startsWith('https://'))"));
+assert.equal(run('planningGroups(both).length'),run('planningGroups(rpm).length+planningGroups(container).length'));
+assert.equal(run('familyData().length'),4);
+for(const key of ['rpm','container','both']){
+ const buf=new Uint8Array(await run('workbook('+key+')').arrayBuffer());
+ const xml=new TextDecoder().decode(buf);
+ assert(xml.includes('Master Matrix')&&xml.includes('DRAFT — not approved'));
+ assert.equal(xml.includes('AAP 2.4 · RPM'),key!=='container');
+ assert.equal(xml.includes('AAP 2.6 · Containerised'),key!=='rpm');
+ if(process.env.PROFILE_DIR)fs.writeFileSync(process.env.PROFILE_DIR+'/'+key+'.xlsx',buf);
+ console.log(key,run('planningGroups('+key+').length'),'draft matrix rows');
+}

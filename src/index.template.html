@@ -50,6 +50,18 @@ SOFTWARE.
 .mapExpanded{position:fixed;inset:0;overflow:auto;z-index:100;background:white;overscroll-behavior:contain}
 body:has(.mapExpanded){overflow:hidden}
 @media(max-width:1050px){.mapWorkspace{display:block}#layerPanel{width:100%;margin-bottom:10px}#familyGraph svg{min-width:780px}.topActions>*{max-width:100%}}
+header{padding:8px 16px}header h1{font-size:18px}header div small{display:none}main{padding:10px}
+#workspace{padding:10px;margin-bottom:14px}#workspace .topActions{gap:6px;margin-bottom:6px}
+#workspace .topActions button{font-size:13px;padding:7px 10px}
+#controls{width:245px;max-width:100%;flex:none;background:#f5f9f9;border-radius:8px;padding:10px;max-height:80vh;overflow:auto}
+#controls select,#controls button,#layerPanel{width:100%;max-width:100%;margin:3px 0}
+#layerPanel{padding:6px;border:none}
+#workspace [hidden]{display:none}
+#workspace .mapBody{overflow:hidden}
+#workspace .topActions strong{margin-right:auto}
+#familyRelations{max-height:55vh;overflow:auto}
+#familyGraph{max-height:78vh}
+@media(max-width:1050px){#controls{width:100%;max-height:44vh}#workspace .topActions strong{font-size:13px}}
 </style></head><body>
 <header><div><h1>HEIMDALL</h1><small>Infrastructure dependency intelligence</small></div><small>v2 preview · deployment intelligence</small></header>
 <main><div class="bar"><div><strong id="packName">Public reference catalogue (preview)</strong><div class="muted">Generic product knowledge only. Vendor references describe conditional defaults, not approval. Export JSON to retain local changes.</div></div><div class="actions"><button id="template">CSV template</button><button id="import">Open CSV / JSON</button><button id="merge">Append submissions</button><button id="backup">Export JSON</button><button id="newPack">New empty pack</button><button class="primary" id="add">+ Connection</button><input type="file" id="file" accept=".csv,.json" hidden></div></div>
@@ -70,6 +82,8 @@ const required=['source','destination','port','protocol','purpose'];
 const enums={requirement:['Conditional','Mandatory','Optional','Unassessed'],protocol:['TCP','UDP','TCP/UDP','Other','Unknown'],tenant_clearance:['Unknown','Yes','No'],confidence:['Candidate','Reported','Verified']};
 const example=/*__CATALOGUE__*/;
 const chosen=new Set();
+const profileUse=new WeakMap();
+const profileOf=new WeakMap();
 let records=[],name='Public reference catalogue (preview)',focus='Windows tenant VM',view='purpose',editing=null,serial=0,hit=[],dirty=false,importMode='replace';
 function id(){return 'CON-'+Date.now().toString(36)+'-'+(++serial)}
 function normal(raw){const r={id:String(raw.id||id())}; for(const k of keys)r[k]=String(raw[k]??'').trim();r.protocol=({UNKNOWN:'Unknown',OTHER:'Other'})[r.protocol.toUpperCase()]||r.protocol.toUpperCase();r.requirement=r.requirement||'Unassessed';r.confidence=r.confidence||'Candidate';r.tenant_clearance=r.tenant_clearance||'Unknown';
@@ -98,7 +112,7 @@ const publicById=new Map(example.map(r=>[r.id,r]));
 const inheritedReference=new WeakMap();
 const layerByRow=new WeakMap();
 function originalReference(r){const o=publicById.get(r.id);return !!o&&['source','destination','source_zone','destination_zone','port','protocol','purpose','evidence'].every(k=>String(o[k]??'')===String(r[k]??''));}
-function useCases(r){r=inheritedReference.get(r)||r;if(!originalReference(r))return ['Unclassified (local)'];const n=Number(r.id.slice(2));const a=useGroups.filter(([,ids])=>ids.includes(n)).map(([label])=>label);return a.length?a:['Unclassified (local)'];}
+function useCases(r){if(profileUse.has(r))return [profileUse.get(r)];r=inheritedReference.get(r)||r;if(!originalReference(r))return ['Unclassified (local)'];const n=Number(r.id.slice(2));const a=useGroups.filter(([,ids])=>ids.includes(n)).map(([label])=>label);return a.length?a:['Unclassified (local)'];}
 const normSearch=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const tcpErrors=[
  {aliases:['Connection timed out','ETIMEDOUT','Connection timeout'],label:'Connection timed out / ETIMEDOUT (generic socket)',first:'From the initiating host, confirm the resolved endpoint and approved listener port; compare with a known-good path.',meaning:'A timeout may be network filtering, routing, overload, or an unresponsive service. It is not proof of a firewall block.',owner:'Service owner and network team: compare destination listener health and path/firewall logs.',url:'https://www.man7.org/linux/man-pages/man2/connect.2.html'},
@@ -222,10 +236,34 @@ function parseCSV(s){s=s.replace(/^\uFEFF/,'');let rows=[],r=[],v='',q=false,clo
 $('template').onclick=()=>download('Heimdall_connection_template.csv',csv([],keys),'text/csv;charset=utf-8');
 $('backup').onclick=()=>{download('Heimdall_knowledge_pack.json',JSON.stringify({schema_version:1,name,connections:records},null,2),'application/json');dirty=false;redraw();feedback('JSON exported. Keep the file in approved storage.')};
 $('firewall').onclick=()=>{const rs=records.filter(eligible);if(!rs.length){feedback('No verified tenant rules are ready. Nothing exported.',true);return}const h=['source','destination','source_zone','destination_zone','port','protocol','purpose','owner','evidence','remarks','use_case'];const out=rs.flatMap(r=>{const annotated={...r,use_case:useCases(r).join(' / ')};return r.protocol==='TCP/UDP'?['TCP','UDP'].map(protocol=>({...annotated,protocol})):[annotated]});download('Heimdall_verified_tenant_rules.csv',csv(out.map(r=>h.map(k=>r[k])),h),'text/csv;charset=utf-8');feedback(out.length+' firewall rows exported from '+rs.length+' verified connections. Owner review still required.')};
-$('newPack').onclick=()=>{if(!confirm('Replace current in-memory data with an empty pack? Export first if needed.'))return;records=[];chosen.clear();resetLayers();name='New knowledge pack';focus='';dirty=true;redraw();feedback('Empty pack ready.')};
-$('import').onclick=()=>{importMode='replace';$('file').click()};$('merge').onclick=()=>{importMode='append';$('file').click()};$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('File exceeds 10 MB.');const txt=await f.text(),isJson=f.name.toLowerCase().endsWith('.json');let n=f.name,list;if(isJson){const p=JSON.parse(txt);if(p.schema_version!==1)throw Error('Unsupported JSON schema version.');list=p.connections;n=String(p.name||f.name)}else list=parseCSV(txt);const incoming=dataset(list);if(importMode==='append'){const combined=dataset([...records,...incoming]);records=combined;dirty=true;name=name==='Public reference catalogue (preview)'?'Combined knowledge pack':name;}else{if(records.length&&!confirm('Replace the current pack with '+incoming.length+' connections? Export existing data first if needed.'))return;records=incoming;chosen.clear();resetLayers();name=n;focus='';dirty=false;}$('search').value='';$('status').value='';$('requirementFilter').value='';redraw();feedback('Pack now contains '+records.length+' connections. All records passed structural validation; that is not operational verification.')}catch(err){feedback('Import rejected: '+err.message,true)}finally{$('file').value=''}};
+$('newPack').onclick=()=>{if(!confirm('Replace current in-memory data with an empty pack? Export first if needed.'))return;records=[];builtIn=false;chosen.clear();resetLayers();name='New knowledge pack';focus='';dirty=true;redraw();feedback('Empty pack ready.')};
+$('import').onclick=()=>{importMode='replace';$('file').click()};$('merge').onclick=()=>{importMode='append';$('file').click()};$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('File exceeds 10 MB.');const txt=await f.text(),isJson=f.name.toLowerCase().endsWith('.json');let n=f.name,list;if(isJson){const p=JSON.parse(txt);if(p.schema_version!==1)throw Error('Unsupported JSON schema version.');list=p.connections;n=String(p.name||f.name)}else list=parseCSV(txt);const incoming=dataset(list);if(importMode==='append'){const combined=dataset([...records,...incoming]);records=combined;dirty=true;name=name==='Public reference catalogue (preview)'?'Combined knowledge pack':name;}else{if(records.length&&!confirm('Replace the current pack with '+incoming.length+' connections? Export existing data first if needed.'))return;records=incoming;builtIn=false;chosen.clear();resetLayers();name=n;focus='';dirty=false;}$('search').value='';$('status').value='';$('requirementFilter').value='';redraw();feedback('Pack now contains '+records.length+' connections. All records passed structural validation; that is not operational verification.')}catch(err){feedback('Import rejected: '+err.message,true)}finally{$('file').value=''}};
 const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dynatrace/i,ServiceNow:/ServiceNow|MID Server/i,Splunk:/Splunk/i,Tenable:/Tenable|Nessus/i,Nutanix:/Nutanix/i,WSUS:/WSUS/i,SolarWinds:/SolarWinds/i,GitLab:/GitLab/i,SEPM:/SEPM/i,OpenShift:/OpenShift/i,NetBackup:/NetBackup/i};
-const fam=e('section',undefined,'panel wide');fam.innerHTML="<div class=\"topActions\"><h2>Deployment topology</h2><button id=\"expandMap\" aria-pressed=\"false\">Expand workspace</button><div id=\"scopeExport\"></div></div>\n<div class=\"topActions\"><select id=\"familySelect\" aria-label=\"Product family\"></select><select id=\"familyScope\" aria-label=\"Topology scope\"><option value=\"product\">Functional · product only</option><option value=\"deployment\">Deployment + VM services</option></select><select id=\"mapMode\" aria-label=\"Diagram view\"><option value=\"overview\">Network overview</option><option value=\"ports\">Port paths</option></select></div>\n<div class=\"mapWorkspace\"><aside id=\"layerPanel\" hidden><strong>RHEL platform services</strong>\n<p class=\"muted\">One VM per role assumed. Select only the services in use. Choices apply to all roles.</p>\n<select id=\"layerView\" aria-label=\"Included layers\"><option value=\"combined\">Functional + platform</option><option value=\"platform\">Platform only</option></select>\n<select id=\"vmRole\" aria-label=\"Inspect VM role\"></select>\n<div id=\"familyOptions\"></div><button id=\"clearLayers\">Reset services and filters</button></aside>\n<div class=\"mapBody\"><div id=\"familySummary\" class=\"muted\" aria-live=\"polite\"></div><div id=\"familyGraph\" style=\"overflow:auto\"></div><div id=\"familyRelations\"></div></div></div>\n";document.querySelector('main').insertBefore(fam,document.querySelector('.layout'));
+const fam=e('section',undefined,'panel wide');fam.id='workspace';
+fam.innerHTML=`<div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
+<div class="mapWorkspace"><aside id="controls"><select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
+<select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view"><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
+<div id="aapDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
+<small>All ports and both versions use reference paths only, including alternatives and temporary installation access. Review before use.</small></div>
+<div id="layerPanel" hidden><strong>RHEL platform services</strong>
+<p class="muted">One VM per role assumed. Select only the services in use. Choices apply to all roles.</p>
+<select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
+<select id="vmRole" aria-label="Inspect VM role"></select>
+<div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
+<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="familyGraph" style="overflow:auto"></div><div id="familyRelations"></div></div></div>
+`;
+document.querySelector('main').insertBefore(fam,document.querySelector('.bar'));
+function showControls(on){
+ $('controls').hidden=!on;
+ $('toggleControls').setAttribute('aria-expanded',String(on));
+ $('toggleControls').textContent=on?'Hide filters':'Filters';
+}
+showControls(!window.matchMedia?.('(max-width:1050px)').matches);
+$('toggleControls').onclick=()=>showControls($('controls').hidden);
+$('version').value='26';
+$('version').onchange=renderFamily;
+let builtIn=true;
+
 for(const k of Object.keys(familyPatterns))$('familySelect').append(e('option',k));$('familySelect').value='AAP';
 const layers=[
  ['Core · DNS & time',[11,12]],['Identity · Active Directory',[79,80,81,82,83,84,85]],
@@ -237,17 +275,69 @@ const enabledBaseline=new Set(),openLayers=new Set([layers[0][0]]);
 let lastFamilyFocus='';
 const isVM=n=>['RHEL tenant VM','Dynatrace OneAgent','NetBackup client'].includes(n);
 const isRole=n=>/^AAP (platform gateway|automation controller|private automation hub|EDA controller|PostgreSQL|Redis|execution node|hop node)$/i.test(n);
-function baseFamily(){
+const profileNames={'24':'AAP 2.4 · RPM on VMs','26':'AAP 2.6 · Containerised'};
+const referenceRoot='https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/';
+const planningRefs={
+ '24':referenceRoot+'2.4/html/red_hat_ansible_automation_platform_planning_guide/ref-network-ports-protocols_planning',
+ '26':referenceRoot+'2.6/plan-assembly_network_ports_protocols'
+};
+
+function referencePaths(v,extras){
+ const c='AAP automation controller',h='AAP private automation hub',d='AAP PostgreSQL',a='AAP EDA controller',
+       x='AAP execution node',hop='AAP hop node',g='AAP platform gateway',cache='AAP Redis',i='Installer node';
+ const rows=[];
+ function add(src,dst,port,purpose,context='Platform Operations'){
+  const row={id:'AAP'+v+'-'+(extras?'X':'F')+(rows.length+1),source:src,destination:dst,port:String(port),protocol:'TCP',
+   purpose,story:context,impact:'May interrupt '+purpose,confidence:'Candidate',tenant_clearance:'Unknown',requirement:'Conditional',
+   evidence:planningRefs[v],evidence_scope:profileNames[v]+' · vendor reference',source_zone:'',destination_zone:'',owner:'',
+   remarks:'Confirm inventory, separate hosts and listener. '+purpose};
+  profileUse.set(row,context);rows.push(row);return row;
+ }
+ if(!extras){
+  add('API client',c,443,'Web UI and API via the controller HTTPS listener').evidence=referenceRoot+'2.4/html/automation_controller_administration_guide/assembly-controller-improving-performance';
+  add(x,h,443,'Pull execution environment images');
+  for(const port of [5986,5985]){
+   const row=add(x,'Windows tenant VM',port,port===5986?'WinRM HTTPS listener':'Alternative WinRM HTTP only if authorised','Managed host access');
+   row.evidence='https://docs.ansible.com/projects/ansible/latest/os_guide/windows_winrm.html';
+   row.evidence_scope='Windows listener defaults · confirm inventory transport';
+  }
+  add(x,'RHEL tenant VM',22,'SSH to managed host','Managed host access').evidence='https://docs.ansible.com/projects/ansible/latest/plugins/connection.html';
+  add(c,h,443,'Pull collections over HTTPS');
+  for(const role of [c,a,h])add(role,d,5432,'Connect to a separate PostgreSQL host');
+  for(const [from,to] of [[c,x],[x,c],[c,hop],[x,hop]])add(from,to,27199,'Receptor peering only where initiated in this direction');
+ }else{
+  for(const role of [c,h,a,d,x,hop])add(i,role,22,'Temporary SSH for remote installation','Installation');
+  add(i,h,443,'Bundle installation · upload execution images','Installation');
+  if(v==='24'){
+   add(c,c,27199,'Different controller hosts only · configured mesh peers');
+   add(c,'OpenShift API',443,'Only for a configured container group');
+  }else{
+   add(c,h,443,'Retrieve collections via hub HTTPS endpoint');
+   add(a,h,443,'Retrieve execution images via hub HTTPS endpoint');
+   add(a,c,443,'Trigger controller jobs via configured HTTPS endpoint');
+   add(cache,cache,16379,'Redis cluster bus between distinct cluster members only');
+   add(g,g,8443,'Gateway HA communication between distinct gateway hosts only');
+   add(x,'Mesh ingress',443,'Only when using HTTPS mesh ingress');
+  }
+ }
+ return rows;
+}
+function baseFamily(v=$('version').value,all=$('familyScope').value==='all'){
+ if(builtIn&&$('familySelect').value==='AAP'&&(v==='24'||all)){
+  const functional=v==='24'?referencePaths(v,false)
+    :records.filter(r=>(/^AAP /i.test(r.source)||/^AAP /i.test(r.destination))&&originalReference(r));
+  return all?[...functional,...referencePaths(v,true)]:functional;
+ }
  const p=familyPatterns[$('familySelect').value];
  return records.filter(r=>p.test(r.source)||p.test(r.destination));
 }
-function familyData(){
- const rs=baseFamily();
- if($('familySelect').value!=='AAP'||$('familyScope').value!=='deployment')return rs;
+function familyData(v=$('version').value,all=$('familyScope').value==='all'){
+ const rs=baseFamily(v,all);
+ if($('familySelect').value!=='AAP'||(!all&&$('familyScope').value!=='deployment'))return rs;
  const roles=[...new Set(rs.flatMap(r=>[r.source,r.destination]).filter(isRole))];
- const target=$('vmRole').value;
- const out=$('layerView').value==='platform'?[]:rs.filter(r=>!target||r.source===target||r.destination===target);
- const refs=records.filter(r=>enabledBaseline.has(r.id)&&baselineIds.includes(r.id)&&originalReference(r));
+ const target=all?'':$('vmRole').value;
+ const out=!all&&$('layerView').value==='platform'?[]:rs.filter(r=>!target||r.source===target||r.destination===target);
+ const refs=records.filter(r=>(all||enabledBaseline.has(r.id))&&baselineIds.includes(r.id)&&originalReference(r));
  for(const role of roles.filter(n=>!target||target===n)){
   for(const r of refs){
    const label=layers.find(([,ids])=>ids.includes(Number(r.id.slice(2))))[0];
@@ -257,9 +347,11 @@ function familyData(){
  }
  return out;
 }
-function resetLayers(){enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
+function resetLayers(){if(!builtIn){$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
 function renderLayers(){
  const aap=$('familySelect').value==='AAP',active=aap&&$('familyScope').value==='deployment';
+ $('version').hidden=$('aapDownloads').hidden=!aap||!builtIn;
+ $('profileTitle').textContent=aap&&builtIn?profileNames[$('version').value]:$('familySelect').value;
  $('familyScope').hidden=!aap;$('layerPanel').hidden=!active;
  const sel=$('vmRole'),prior=sel.value;
  const roles=[...new Set(baseFamily().flatMap(r=>[r.source,r.destination]).filter(isRole))].sort();
@@ -305,7 +397,9 @@ function drawOverview(rs,k){
   add('title',{},rows.map(v=>v.source+' → '+v.destination+' · '+label+' · '+v.purpose).join('\n'),line);
   labels.push({label,x,y,i,count:rows.length});
  }
- const core=rs.filter(r=>!inheritedReference.has(r));
+ const functional=rs.filter(r=>!inheritedReference.has(r));
+ const extras=functional.filter(r=>profileUse.has(r)&&r.id.startsWith('AAP26-X'));
+ const core=functional.filter(r=>!extras.includes(r));
  const routes={
   62:['M220 45 H390',304,45],
   53:['M460 68 V105 H270 V145 H390',331,145],
@@ -327,7 +421,7 @@ function drawOverview(rs,k){
   routes[cache]=['M610 '+(y+15)+' H760 L868 '+(264+12*j),684,y+15,2];
  });
  const id=r=>Number(r.id.slice(2));
- const fixed=k==='AAP'&&core.length===20&&core.every(r=>originalReference(r)&&routes[id(r)]);
+ const fixed=k==='AAP'&&core.length===20&&new Set(core.map(id)).size===20&&core.every(r=>originalReference(r)&&routes[id(r)]);
  let bottom=10;
  if(fixed){
   const byId=n=>core.find(r=>id(r)===n);
@@ -341,15 +435,17 @@ function drawOverview(rs,k){
   node(byId(32).destination,500,595);
   for(const r of core)edge([r],...routes[id(r)]);
   bottom=632;
- }else if(core.length===2 && new Set(core.flatMap(r=>[r.source,r.destination])).size===3 &&
+ }else if(!extras.length&&core.length===2 && new Set(core.flatMap(r=>[r.source,r.destination])).size===3 &&
            (core[0].destination===core[1].source||core[1].destination===core[0].source)){
   const [a,b]=core[0].destination===core[1].source?core:[core[1],core[0]];
   node(a.source,130,55,240);node(a.destination,540,55,240);node(b.destination,950,55,240);
   edge([a],'M250 55 H420',335,55);edge([b],'M660 55 H830',745,55);bottom=105;
  }else{
+ }
+ if(bottom===10||extras.length){
   // Custom packs and other families get a dedicated track per relationship.
   const sources=new Map();
-  for(const r of core){if(!sources.has(r.source))sources.set(r.source,[]);sources.get(r.source).push(r)}
+  for(const r of (fixed?extras:functional)){if(!sources.has(r.source))sources.set(r.source,[]);sources.get(r.source).push(r)}
   for(const [source,rows] of sources){
    const mid=bottom+rows.length*30;
    node(source,180,mid,330);
@@ -398,9 +494,9 @@ function drawOverview(rs,k){
 
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();
 const k=$('familySelect').value,rs=familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
-$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft matrix rows. Confirm applicability and version.';
+$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'&&k==='AAP'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
 drawOverview(rs,k);
-const list=$('familyRelations');const exportButton=button('Export current product scope (draft Excel)',()=>exportDraft(familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
+const list=$('familyRelations');const exportButton=button('Excel · view',()=>exportDraft(aapScope()&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
 else list.append(e('p','Initiator → destination port / transport → receiver. Each arrow is a separate connection.','muted'));
 function endpoint(n){
@@ -421,7 +517,7 @@ $('clearLayers').onclick=()=>{resetLayers();renderFamily()};
 let expanded=false;
 $('expandMap').onclick=()=>{
  expanded=!expanded;fam.classList.toggle('mapExpanded',expanded);
- $('expandMap').textContent=expanded?'Exit workspace':'Expand workspace';
+ $('expandMap').textContent=expanded?'Exit':'Expand';
  $('expandMap').setAttribute('aria-pressed',String(expanded));fam.scrollTop=0;
 };
 window.addEventListener('keydown',ev=>{if(expanded&&ev.key==='Escape')$('expandMap').onclick()});
@@ -433,14 +529,30 @@ function xesc(s){return String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-
 function col(i){let a='';for(i++;i;i=Math.floor((i-1)/26))a=String.fromCharCode(65+(i-1)%26)+a;return a}
 function sheet(rows,widths,filter=true,inputs=[]){return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows.map((r,j)=>'<row r="'+(j+1)+'" ht="'+(j?(filter?90:58):44)+'" customHeight="1">'+r.map((v,i)=>'<c r="'+col(i)+(j+1)+'" t="inlineStr" s="'+(j?(filter&&inputs.includes(i)?2:0):1)+'"><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData>'+(filter?'<autoFilter ref="A1:'+col(widths.length-1)+rows.length+'"/>':'')+'</worksheet>'}
 function zipStored(files){const enc=new TextEncoder(),chunks=[],central=[];let off=0,clen=0;function buf(n){return new Uint8Array(n)}function w16(b,o,v){new DataView(b.buffer).setUint16(o,v,true)}function w32(b,o,v){new DataView(b.buffer).setUint32(o,v>>>0,true)}function crc(b){let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0}for(const [path,txt] of Object.entries(files)){const n=enc.encode(path),b=enc.encode(txt),sum=crc(b),l=buf(30),c=buf(46);w32(l,0,0x04034b50);w16(l,4,20);w32(l,14,sum);w32(l,18,b.length);w32(l,22,b.length);w16(l,26,n.length);w32(c,0,0x02014b50);w16(c,4,20);w16(c,6,20);w32(c,16,sum);w32(c,20,b.length);w32(c,24,b.length);w16(c,28,n.length);w32(c,42,off);chunks.push(l,n,b);central.push(c,n);off+=l.length+n.length+b.length;clen+=c.length+n.length}const end=buf(22),count=Object.keys(files).length;w32(end,0,0x06054b50);w16(end,8,count);w16(end,10,count);w32(end,12,clen);w32(end,16,off);return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-function planningGroups(rs){const groups=new Map();for(const r of rs){for(const p of r.protocol==='TCP/UDP'?['TCP','UDP']:[r.protocol]){const k=JSON.stringify([r.source,r.destination,r.source_zone,r.destination_zone,r.port,p]);if(!groups.has(k))groups.set(k,{p,records:[]});groups.get(k).records.push(r)}}return [...groups.values()]}
-function workbook(rs){const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');pm.push([rid,r.source,'',r.destination,'',r.port,p,[...new Set(rr.map(x=>x.purpose))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,x.source,x.source_zone,x.destination,x.destination_zone,x.port,p,x.purpose,x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
+function aapScope(){return builtIn&&$('familySelect').value==='AAP'}
+function tagProfile(v,all){
+ return familyData(v,all||$('familyScope').value==='all').map(r=>{
+  const copy={...r};
+  profileOf.set(copy,profileNames[v]);
+  for(const map of [profileUse,inheritedReference,layerByRow])if(map.has(r))map.set(copy,map.get(r));
+  return copy;
+ });
+}
+$('allProfile').onclick=()=>{if(aapScope())exportDraft(tagProfile($('version').value,true),'Heimdall_AAP_'+$('version').value+'_All_Draft.xlsx')};
+$('bothProfiles').onclick=()=>{if(aapScope())exportDraft(['24','26'].flatMap(v=>tagProfile(v,true)),'Heimdall_AAP_Both_Draft.xlsx')};
+function planningGroups(rs){const groups=new Map();for(const r of rs){for(const p of r.protocol==='TCP/UDP'?['TCP','UDP']:[r.protocol]){const k=JSON.stringify([profileOf.get(r),r.source,r.destination,r.source_zone,r.destination_zone,r.port,p]);if(!groups.has(k))groups.set(k,{p,records:[]});groups.get(k).records.push(r)}}return [...groups.values()]}
+function workbook(rs){
+const master=[['Source','Destination','Port','Protocol','Reason','Use Case']];
+const profiled=rs.some(r=>profileOf.has(r));
+const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=(profileOf.has(r)?profileOf.get(r).split(' · ')[0]+' ':'')+rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');if(profiled)master.push([r.source,r.destination,r.port,p,profileOf.get(r)+' · Draft / '+req+' · '+[...new Set(rr.map(x=>x.purpose))].join(' / '),[...new Set(rr.flatMap(labelsFor))].join(' / ')]);
+pm.push([rid,r.source,'',r.destination,'',r.port,p,[...new Set(rr.map(x=>x.purpose))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,x.source,x.source_zone,x.destination,x.destination_zone,x.port,p,x.purpose,x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
 const instructions=[['Item','Instructions'],['Purpose','Draft firewall clearance matrix. Generic role labels, not architecture.'],['Before forum','Use PM Matrix as the sole IP/CIDR entry sheet. Join by Rule ID to Engineering Detail for conditions and evidence. Confirm source/destination and port; populate addresses only in approved local storage.'],['Unknown / alternatives','Resolve unknown values and choose applicable alternatives. Do not request every candidate.'],['Requirement','Conditional means applicability must be established; Mandatory and Optional are local assessments, not approval. Mixed labels require review.'],['Validation','Owner-attested verified records still require local review and approval.'],['Scope','Selection does not approve a firewall rule. Impact describes a possible first-level symptom, not a confirmed root cause. No live connectivity testing.'],['Deduplication','TCP and UDP split; exact role, zone, port and transport matches grouped in PM Matrix. Engineering Detail retains each contributing record. Overlapping ranges and IP-level duplicates require local review.'],['Use Case','Possible generic planning contexts only. Grouped rows list all contributing labels; Engineering Detail retains labels per record. Unclassified (local) requires a local owner assessment. Not an approval.']];
-const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
+const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+'</Types>';
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const ns='http://schemas.openxmlformats.org/package/2006/relationships';
 const styles='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF142B38"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets><sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/></sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/></Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false)})}
+return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/></sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
 $('selectVisible').onclick=()=>{selected(true).forEach(r=>chosen.add(r.id));redraw()};
 $('clearSelection').onclick=()=>{chosen.clear();redraw()};
 function exportDraft(rs,filename){if(!rs.length)return;const url=URL.createObjectURL(workbook(rs)),a=e('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback('Draft Excel exported for '+rs.length+' catalogue connections. Confirm applicability and fill IPs locally before submitting.')}
