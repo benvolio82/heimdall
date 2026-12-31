@@ -19,6 +19,15 @@ const els=new Map(),doc={getElementById(id){if(!els.has(id))els.set(id,new El())
 const ctx=vm.createContext({document:doc,window:{addEventListener(){}},ResizeObserver:class{observe(){}},devicePixelRatio:1,TextEncoder,Uint8Array,DataView,Blob,console,URL,setTimeout});
 vm.runInContext(src,ctx);
 const run=s=>vm.runInContext(s,ctx);
+// New defaults: no optional path is implied, even when all-port export is selected.
+assert(run("Object.keys(variantOptions).every(k=>choiceSet(k).size===0)"));
+assert(run("baseFamily('26',true,'SEPM').every(r=>r.destination!=='Peer SEPM'&&r.port!=='1433')"));
+assert(run("baseFamily('26',true,'WSUS').every(r=>r.port!=='1433'&&!r.destination.includes('Upstream'))"));
+assert(run("baseFamily('26',true,'Dynatrace').every(r=>!([r.source,r.destination].includes('Peer Dynatrace Managed node')))"));
+assert(run("softwareDependencies(['Microsoft CA'],'26','Microsoft IIS').some(d=>d.product==='Microsoft CA'&&d.condition.startsWith('Alternative not selected'))"));
+// Existing tests stress the complete reference maps, with topology switches explicitly enabled.
+run("Object.entries(variantOptions).forEach(([k,opts])=>opts.forEach(([id])=>choiceSet(k).add(id)));renderFamily()");
+
 assert.equal(run('records.length'),catalogue.length);
 assert.equal(run('records.filter(eligible).length'),0);
 run("$('search').value='636';redraw()");
@@ -202,7 +211,7 @@ for(const key of ['rpm','container','both']){
 const expectedFlows={'Dynatrace':45,'Nutanix':12,'OpenShift':13,'Tenable':14,'GitLab':6,'Carbon Black':1,'ServiceNow':3,'Splunk':3,'WSUS':2,'SEPM':2,'SolarWinds':3,'NetBackup':3};
 for(const k of run('Object.keys(deployments)')){
  run("$('familySelect').value="+JSON.stringify(k)+";$('familyScope').value='all';renderFamily()");
- assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length")-(k==='GitLab'?1:0),k);
+ assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length")-(k==='GitLab'?1:0)+(['SolarWinds','WSUS'].includes(k)?1:0),k);
  assert(run("familyData().every(r=>r.evidence.startsWith('https://')&&!eligible(r))"),k);
  assert(run("familyData().filter(r=>inheritedReference.has(r)).every(r=>r.source!==r.destination&&r.requirement==='Conditional')"),k);
  const added=run("familyData().filter(r=>r.id.startsWith('FLOW-'))");
@@ -335,3 +344,54 @@ assert.equal(run("familyData().length"),0);
 assert.equal(run("planRows().length"),0);
 assert.equal(run("vmRows('26').length"),0);
 
+// Re-open the public reference in isolation and verify default + conditional topology rules.
+run("builtIn=true;records=dataset(example);explorer='single';optionsByFamily.clear();dbByFamily.clear();$('familyScope').value='all';$('familySelect').value='SEPM';renderFamily()");
+assert(run("familyData().every(r=>r.port!=='1433'&&r.destination!=='Peer SEPM'&&r.source!=='SEPM secondary')"));
+run("dbByFamily.set('SEPM','external');renderFamily()");
+assert(run("familyData().filter(r=>r.destination==='SEPM SQL Server'&&r.port==='1433').length===1"));
+assert(run("familyData().some(r=>r.source==='SEPM SQL Server'&&r.destination==='DNS resolver')"));
+run("choiceSet('SEPM').add('ha');renderFamily()");
+assert(run("familyData().filter(r=>r.destination==='SEPM SQL Server'&&r.port==='1433').length===2"));
+assert(run("familyData().some(r=>r.destination==='SEPM secondary'&&r.port==='8014')"));
+assert(run("familyData().every(r=>r.destination!=='Peer SEPM')"));
+run("choiceSet('SEPM').add('replication');renderFamily()");
+assert(run("familyData().some(r=>r.destination==='Peer SEPM'&&r.port==='8443')"));
+assert.equal(run("roleLabel('Peer SEPM')"),'SEPM Replication Partner (optional)');
+run("choiceSet('SEPM').delete('replication');renderFamily()");
+const sepmRows=run("tagProfile('26',true)");
+assert(sepmRows.every(r=>r.destination!=='Peer SEPM'&&r.source!=='Peer SEPM'));
+const sepmBlob=Buffer.from(await run("workbook(tagProfile('26',true))").arrayBuffer());
+assert(sepmBlob.includes(Buffer.from('Software Dependencies'))&&sepmBlob.includes(Buffer.from('SEPM SQL Server'))&&!sepmBlob.includes(Buffer.from('Peer SEPM')));
+if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/sepm.xlsx',sepmBlob);
+run("$('familySelect').value='WSUS';dbByFamily.set('WSUS','external');renderFamily()");
+assert(run("familyData().some(r=>r.destination==='WSUS SQL Server'&&r.port==='1433')"));
+assert(run("familyData().every(r=>r.destination!=='Upstream WSUS')"));
+run("choiceSet('WSUS').add('upstream');renderFamily()");
+assert(run("familyData().some(r=>r.destination==='Upstream WSUS'&&r.port==='8531')"));
+for(const mode of ['local','local-sql']){
+ run("dbByFamily.set('WSUS',"+JSON.stringify(mode)+");renderFamily()");
+ assert(run("familyData().every(r=>r.destination!=='WSUS SQL Server'&&r.source!=='WSUS SQL Server')"));
+}
+run("$('familySelect').value='Microsoft CA';renderFamily()");
+assert.equal(run("familyData().length"),0);
+assert(run("softwareDependencies(['Microsoft CA']).some(d=>d.component==='Microsoft IIS'&&d.condition.startsWith('Alternative not selected'))"));
+run("choiceSet('Microsoft CA').add('web');renderFamily()");
+assert(run("familyData().some(r=>r.destination==='CA Web Enrollment'&&r.port==='443')"));
+assert(run("softwareDependencies(['Microsoft CA']).some(d=>d.component==='Microsoft IIS'&&d.condition.startsWith('Applicable reference'))"));
+assert(run("familyData().every(r=>!r.destination.includes('Root CA'))"));
+assert(run("softwareDependencies([], '26','Microsoft IIS').some(d=>d.product==='WSUS')"));
+assert(run("softwareDependencies([], '26','Microsoft IIS').some(d=>d.product==='SolarWinds')"));
+assert(run("softwareDependencies([], '26','Microsoft SQL Server').some(d=>d.product==='Keycloak / SSO')"));
+assert(run("softwareDependencies(['AAP'],'24').every(d=>d.version!=='26')"));
+assert(run("softwareDependencies(['AAP'],'26').some(d=>d.component==='Podman')"));
+assert(run("Object.keys(familyPatterns).every(k=>sw.some(d=>d.product===k))"));
+assert(run("sw.every(d=>d.url.startsWith('https://')&&!('port' in d))"));
+run("let softwareOnly=[];softwareForExport.set(softwareOnly,softwareDependencies([],'26','Microsoft IIS'));");
+const softwareBlob=Buffer.from(await run("workbook(softwareOnly)").arrayBuffer());
+assert(softwareBlob.includes(Buffer.from('Software Dependencies'))&&softwareBlob.includes(Buffer.from('Microsoft IIS')));
+if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/software.xlsx',softwareBlob);
+run("explorer='plan';planProducts.clear();planProducts.add('SEPM');planProducts.add('WSUS');$('includeFunctional').checked=true;serviceLayers.clear()");
+assert(run("planRows().some(r=>r.source==='SEPM secondary'&&r.destination==='SEPM SQL Server')"));
+assert(run("planRows().every(r=>r.destination!=='Peer SEPM'&&r.destination!=='WSUS SQL Server')"));
+assert(run("records.length===104&&records.every(r=>!eligible(r))"));
+console.log('PASS opt-in database, HA, replication, WSUS, CA enrollment, software evidence, separate workbook and architecture scope');
