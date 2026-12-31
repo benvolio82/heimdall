@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const catalogue=JSON.parse(fs.readFileSync(root+'src/catalogue.json','utf8'));
-assert.equal(createHash('sha256').update(JSON.stringify(catalogue.slice(0,96))).digest('hex'),createHash('sha256').update(JSON.stringify(catalogue.filter(r=>!['H-130','H-131','H-132','H-133'].includes(r.id)))).digest('hex')); // Preserve original record order; exact catalogue freeze checked below.
+const frozenBytes=fs.readFileSync(root+'src/catalogue.json');
+assert.equal(createHash('sha1').update('blob '+frozenBytes.length+'\0').update(frozenBytes).digest('hex'),'fdb735af01655599514735f4f73573201c4c2430','Catalogue changed during freeze');
 const html=fs.readFileSync(root+'docs/index.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert(catalogue.length>0);
