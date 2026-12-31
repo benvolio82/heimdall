@@ -82,3 +82,11 @@ Evidence examples:
 - Keycloak distribution and advisories: https://www.keycloak.org/downloads and https://github.com/keycloak/keycloak/security/advisories
 
 Existing reference links may describe architecture or candidate component roles rather than exact release-level inventories. Treat entries as leads to validate; missing results do not clear a CVE or rule out an installed component.
+
+### Package-to-product screening
+
+Search a component name (IIS, MS SQL, OpenSSL) or a known RPM name (openssl-libs, sqlite-libs, kernel, httpd). Auto mode can return both component reference and separate host/image candidates. Use explicit **Any RHEL RPM name · host review** for an RPM not in the curated starter list; this is a screening question, not proof it exists in RHEL or is installed. Every reverse lookup lists all 20 families with component reference, host/image candidate, or no reference (not a CVE clearance). SQL alone is ambiguous; choose the exact engine.
+
+For RHEL host screening use local RPM package/build evidence and Red Hat's CVE/RHSA, accounting for backports. For RHCOS use node release/image evidence and the applicable OpenShift advisory. Software-only Excel includes the review scope and every family disposition in Instructions. No ports are added, and no versions/inventory are collected. Host profiles are generic reference assumptions, not vendor support certifications or an SBOM.
+
+References: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/package_manifest/baseos-repository ; https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/pdf/package_manifest/index ; https://access.redhat.com/security/cve/ ; https://access.redhat.com/security/updates/backporting ; https://github.com/openshift/os/blob/master/docs/faq.md
