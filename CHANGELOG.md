@@ -1,5 +1,11 @@
 # Changelog
 
+## P1.4 component evidence and applicability guidance (staged)
+- Reverse lookup supports exact component/product names and curated aliases, with both AAP release profiles searched independently of the selected architecture. Unknown names and CVE identifiers do not generate speculative matches.
+- Add GitLab bundled OpenSSL (FIPS OS exception), bundled NGINX, OpenShift RHCOS kernel and Keycloak Quarkus reference relationships from official sources. No package presence or installed version inferred.
+- Add per-relationship verification guidance, evidence scope, local-version verification and advisory links; export them in the separate software worksheet. No automated CVE verdict or new firewall paths.
+- Preserve offline operation, existing catalogue and public/private boundary.
+
 ## P1 matrix scope and database profiles (staged)
 - Add map-adjacent presets for GitLab, WSUS, Keycloak and SolarWinds. Keep same-host dependencies separate from firewall arrows; SolarWinds production reference uses separate SQL.
 - Capture product, topology, OS reference, functional and platform scope in Excel Instructions. Test all 20 families together; preserve generic draft boundaries.
