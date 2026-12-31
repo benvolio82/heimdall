@@ -193,6 +193,15 @@ try{
      return nodes.length===roles.length&&nodes.every(n=>roles.includes(n))&&new Set(nodes).size===nodes.length;
     })()`),k+' shared functional components');
  }
+ await evaluate("$('familySelect').value='GitLab';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();showControls(true)");
+ assert(await evaluate("!$('gitlabDBPanel').hidden&&$('gitlabDB').value==='bundled'&&familyData().every(r=>![r.source,r.destination].includes('GitLab PostgreSQL'))&&$('familyGraph').textContent.includes('Bundled PostgreSQL · local socket')"));
+ await evaluate("$('gitlabDB').value='external';$('gitlabDB').onchange()");
+ assert(await evaluate("familyData().some(r=>r.destination==='GitLab PostgreSQL'&&r.port==='5432')&&familyData().some(r=>r.source==='GitLab PostgreSQL'&&r.destination==='DNS resolver')"));
+ await verifyOverview();
+ await evaluate("$('gitlabDB').value='bundled';$('gitlabDB').onchange()");
+ await verifyOverview();
+ assert(await evaluate("familyData().every(r=>![r.source,r.destination].includes('GitLab PostgreSQL'))"));
+ console.log('PASS bundled vs separate GitLab database profile, inclusive export scope and topology');
  console.log('PASS shared component topology for all 12 non-AAP product families');
  console.log('PASS 13 families at 320, 390, 768 and 1360 px, 213 AAP paths including alternatives, draft gates');
  // Exercise each whole-product map with real control events and saved files.
@@ -208,7 +217,7 @@ try{
    const contents=(await readFile(join(tmp,filename))).toString('utf8');
    assert(contents.includes('Master Matrix')&&contents.includes(k+' · ')&&contents.includes('Engineering Detail'));
    assert(contents.includes('FLOW-'+k.replaceAll(' ','_')+'-'),k+' whole export includes functional extensions');
-   if(k==='GitLab')assert(contents.includes('H-061')&&contents.includes('H-028@GitLab Runner'));
+   if(k==='GitLab')assert(contents.includes('H-061')&&contents.includes('H-028@GitLab Runner')&&contents.includes('Bundled PostgreSQL')&&!contents.includes('GitLab PostgreSQL'));
  }
  console.log('PASS 12 additional product overlays, labelled all-path diagrams and whole-profile XLSX downloads from filtered views');
  // Verify actual controls against the biggest profile and exact shared paths.
