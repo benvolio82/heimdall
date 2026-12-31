@@ -243,10 +243,11 @@ const fam=e('section',undefined,'panel wide');fam.id='workspace';
 fam.innerHTML=`<div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
 <div class="mapWorkspace"><aside id="controls"><select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
 <select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view"><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
-<div id="aapDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
-<small>All ports and both versions use reference paths only, including alternatives and temporary installation access. Review before use.</small></div>
-<div id="layerPanel" hidden><strong>RHEL platform services</strong>
-<p class="muted">One VM per role assumed. Select only the services in use. Choices apply to all roles.</p>
+<select id="hostType" aria-label="VM operating system"><option>RHEL</option><option>Windows</option></select>
+<div id="profileDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
+<small>All ports includes every modelled reference alternative for this profile. Review locally before use.</small></div>
+<div id="layerPanel" hidden><strong id="platformTitle"></strong>
+<p class="muted">One host per role assumed. Choices apply across roles. Exclude co-located services and unsupported agents.</p>
 <select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
 <select id="vmRole" aria-label="Inspect VM role"></select>
 <div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
@@ -270,10 +271,76 @@ const layers=[
  ['Packages · RHEL repository',[28,29]],['Security · EDR, SEP & Tenable',[13,14,15,16]],
  ['Observability · logs & metrics',[17,18,19,20,130]],['Backup · NetBackup 10.4',[134,135,136,137]]
 ];
+// Host assumptions are for draft planning. Deliberately exclude clients, API
+// aliases, external targets and agent processes from the VM role list.
+const deployments={
+ GitLab:['GitLab','GitLab Runner'],
+ 'Carbon Black':['Carbon Black EDR primary','Carbon Black EDR minion'],
+ Dynatrace:['Dynatrace ActiveGate','Dynatrace Managed cluster'],
+ ServiceNow:['ServiceNow MID Server'],
+ Splunk:['Splunk Heavy Forwarder','Splunk receiver','Splunk deployment server','Splunk indexer cluster manager','Splunk indexer cluster peer','Splunk search head cluster member'],
+ Tenable:['Tenable Security Center','Nessus Manager','Nessus Scanner','Tenable Network Monitor','Peer Tenable Security Center'],
+ Nutanix:['Nutanix Prism Central','Nutanix Objects','Nutanix Calm'],
+ WSUS:['Downstream WSUS','Upstream WSUS'],
+ SolarWinds:['SolarWinds additional polling engine','SolarWinds main polling engine'],
+ SEPM:['SEPM'],OpenShift:['OpenShift node'],NetBackup:['NetBackup primary server','NetBackup media server']
+};
+const windowsLayers=[
+ ['Core · DNS & time',[1,2]],['Identity · Active Directory',[21,22,23,24,25,75,76,77,78]],
+ ['Packages · WSUS',[26,27]],['Security · EDR, SEP & Tenable',[3,4,5,6]],
+ ['Observability · logs & metrics',[7,8,9,10,130]],['Backup · NetBackup 10.4',[134,135,136,137]]
+];
+const ownServices={'Carbon Black':[3,13],SEPM:[4,5,14,15],WSUS:[26,27],Tenable:[6,16],
+ Splunk:[7,8,17,18],SolarWinds:[9,10,19,20],Dynatrace:[130],NetBackup:[134,135,136,137],OpenShift:[12]};
+const familyKey=()=>$('familySelect').value;
+function hostType(k=familyKey()){
+ if(['Nutanix','OpenShift'].includes(k))return 'Core only';
+ if(['SEPM','WSUS','SolarWinds'].includes(k))return 'Windows';
+ if(['ServiceNow','NetBackup'].includes(k)&&$('hostType').value==='Windows')return 'Windows';
+ return 'RHEL';
+}
+function layerOptions(k=familyKey()){
+ const type=hostType(k);
+ const options=type==='Windows'?windowsLayers:type==='Core only'?layers.slice(0,1):layers;
+ return options.map(([label,ids])=>[label,ids.filter(n=>!ownServices[k]?.includes(n))]).filter(([,ids])=>ids.length);
+}
+function rolesFor(rs){
+ const endpoints=new Set(rs.flatMap(r=>[r.source,r.destination]));
+ if(familyKey()==='AAP')return [...endpoints].filter(isRole);
+ if(!builtIn)return [];
+ return deployments[familyKey()].filter(role=>endpoints.has(role)||endpoints.has(role+' API')||endpoints.has(role+' management API'));
+}
+function extraProductRows(k){
+ const paths=[];
+ function add(source,destination,port,purpose,evidence){
+  const row={id:'REF-'+k.replaceAll(' ','')+'-'+port+'-'+source.replaceAll(' ','')+'-'+destination.replaceAll(' ',''),
+   source,destination,port:String(port),protocol:'TCP',purpose,story:'Platform Operations',impact:'May interrupt '+purpose,
+   confidence:'Candidate',tenant_clearance:'Unknown',requirement:'Conditional',owner:'',source_zone:'',destination_zone:'',
+   evidence,evidence_scope:'Reference default · confirm installed version and listener',remarks:purpose+'. Confirm deployment and endpoint before requesting access.'};
+  profileUse.set(row,row.story);paths.push(row);
+ }
+ if(k==='GitLab'){
+  const git='https://docs.gitlab.com/administration/reference_architectures/5k_users/';
+  add('Git client','GitLab',22,'Git over SSH if enabled',git);
+  add('Git client','GitLab',443,'Clone and push over HTTPS',git);
+  add('GitLab Runner','GitLab container registry',5050,'Only for a local executor using the configured registry on 5050','https://docs.gitlab.com/topics/offline/quick_start_guide/');
+ }
+ if(k==='Carbon Black'){
+  const p='Carbon Black EDR primary',m='Carbon Black EDR minion';
+  const edr='https://knowledge.broadcom.com/external/article/383239/what-ports-should-be-open-for-edr-to-inb.html';
+  for(const dst of [p,m])add('EDR console or API client',dst,443,'EDR HTTPS access to configured node',edr);
+  const names={25004:'RabbitMQ',4369:'RabbitMQ discovery',6500:'Sensor services',5701:'Datagrid',6379:'Redis',9000:'Datastore',443:'HTTPS',5002:'PostgreSQL',5600:'Live Response'};
+  const peer=(a,b,n)=>add(a,b,n,'EDR cluster only · '+names[n],edr);
+  for(const n of [25004,4369,6500,5701]){peer(p,m,n);peer(m,p,n)}
+  for(const n of [6379,9000,443])peer(p,m,n);
+  for(const n of [5002,5600])peer(m,p,n);
+ }
+ return paths;
+}
 const baselineIds=layers.flatMap(([,ids])=>ids.map(n=>'H-'+String(n).padStart(3,'0')));
 const enabledBaseline=new Set(),openLayers=new Set([layers[0][0]]);
 let lastFamilyFocus='';
-const isVM=n=>['RHEL tenant VM','Dynatrace OneAgent','NetBackup client'].includes(n);
+const isVM=n=>['Windows tenant VM','RHEL tenant VM','Dynatrace OneAgent','NetBackup client'].includes(n);
 const isRole=n=>/^AAP (platform gateway|automation controller|private automation hub|EDA controller|PostgreSQL|Redis|execution node|hop node)$/i.test(n);
 const profileNames={'24':'AAP 2.4 · RPM on VMs','26':'AAP 2.6 · Containerised'};
 const referenceRoot='https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/';
@@ -329,37 +396,60 @@ function baseFamily(v=$('version').value,all=$('familyScope').value==='all'){
   return all?[...functional,...referencePaths(v,true)]:functional;
  }
  const p=familyPatterns[$('familySelect').value];
- return records.filter(r=>p.test(r.source)||p.test(r.destination));
+ const matches=records.filter(r=>p.test(r.source)||p.test(r.destination));
+ if(!builtIn||familyKey()==='AAP')return matches;
+ const base=all?matches.filter(originalReference):matches;
+ return [...base,...extraProductRows(familyKey())];
 }
 function familyData(v=$('version').value,all=$('familyScope').value==='all'){
  const rs=baseFamily(v,all);
- if($('familySelect').value!=='AAP'||(!all&&$('familyScope').value!=='deployment'))return rs;
- const roles=[...new Set(rs.flatMap(r=>[r.source,r.destination]).filter(isRole))];
+ if(!builtIn||(!all&&$('familyScope').value!=='deployment'))return rs;
+ const roles=rolesFor(rs);
  const target=all?'':$('vmRole').value;
- const out=!all&&$('layerView').value==='platform'?[]:rs.filter(r=>!target||r.source===target||r.destination===target);
- const refs=records.filter(r=>(all||enabledBaseline.has(r.id))&&baselineIds.includes(r.id)&&originalReference(r));
+ const out=!all&&$('layerView').value==='platform'?[]:rs.filter(r=>!target||[r.source,r.destination].some(n=>n===target||n===target+' API'||n===target+' management API'));
+ const opts=layerOptions(),type=hostType();
+ const refs=records.filter(r=>(all||enabledBaseline.has(r.id))&&opts.some(([,ids])=>ids.includes(Number(r.id.slice(2))))&&originalReference(r));
  for(const role of roles.filter(n=>!target||target===n)){
   for(const r of refs){
-   const label=layers.find(([,ids])=>ids.includes(Number(r.id.slice(2))))[0];
-   const derived={...r,id:r.id+'@'+role,source:isVM(r.source)?role:r.source,destination:isVM(r.destination)?role:r.destination,source_zone:'',destination_zone:'',confidence:'Candidate',tenant_clearance:'Unknown',owner:'',requirement:'Conditional',remarks:label+' · Inherited RHEL baseline candidate. Confirm separate VM, installed agent and configuration. '+r.remarks};
+   const label=opts.find(([,ids])=>ids.includes(Number(r.id.slice(2))))[0];
+   const derived={...r,id:r.id+'@'+role,source:isVM(r.source)?role:r.source,destination:isVM(r.destination)?role:r.destination,source_zone:'',destination_zone:'',confidence:'Candidate',tenant_clearance:'Unknown',owner:'',requirement:'Conditional',remarks:label+' · '+type+' baseline candidate. Confirm separate VM, installed agent and configuration. '+r.remarks};
+   if(type==='Core only'){
+    derived.evidence='https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml';
+    derived.evidence_scope='Protocol default only. Confirm appliance settings with vendor.';
+    derived.remarks='Only when the node directly uses the configured resolver or time service.';
+   }
+   if(derived.source===derived.destination)continue;
    inheritedReference.set(derived,r);layerByRow.set(derived,label);out.push(derived);
   }
  }
  return out;
 }
-function resetLayers(){if(!builtIn){$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
+function resetLayers(){previousFamily=familyKey();savedChoices.delete(previousFamily);if(!builtIn){savedChoices.clear();$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
+let previousFamily='',savedChoices=new Map();
+$('hostType').onchange=()=>{resetLayers();renderFamily()};
 function renderLayers(){
- const aap=$('familySelect').value==='AAP',active=aap&&$('familyScope').value==='deployment';
- $('version').hidden=$('aapDownloads').hidden=!aap||!builtIn;
- $('profileTitle').textContent=aap&&builtIn?profileNames[$('version').value]:$('familySelect').value;
- $('familyScope').hidden=!aap;$('layerPanel').hidden=!active;
+ const k=familyKey();
+ if(previousFamily!==k){
+  if(previousFamily)savedChoices.set(previousFamily,{ids:[...enabledBaseline],type:$('hostType').value});
+  const state=savedChoices.get(k);
+  enabledBaseline.clear();for(const id of state?.ids||[])enabledBaseline.add(id);
+  $('hostType').value=state?.type||(k==='ServiceNow'?'Windows':'RHEL');
+  $('vmRole').value='';$('layerView').value='combined';previousFamily=k;
+ }
+ const aap=$('familySelect').value==='AAP',active=builtIn&&$('familyScope').value==='deployment';
+ $('version').hidden=$('bothProfiles').hidden=!aap||!builtIn;
+ $('profileDownloads').hidden=!builtIn;
+ $('hostType').hidden=!builtIn||!['ServiceNow','NetBackup'].includes(k);
+ $('platformTitle').textContent=hostType()+' · platform services';
+ $('profileTitle').textContent=aap&&builtIn?profileNames[$('version').value]:k+(builtIn?' · '+hostType():'');
+ $('familyScope').hidden=!builtIn;$('layerPanel').hidden=!active;
  const sel=$('vmRole'),prior=sel.value;
- const roles=[...new Set(baseFamily().flatMap(r=>[r.source,r.destination]).filter(isRole))].sort();
- const all=e('option','All AAP roles');all.value='';sel.replaceChildren(all);
+ const roles=rolesFor(baseFamily()).sort();
+ const all=e('option','All '+k+' roles');all.value='';sel.replaceChildren(all);
  for(const name of roles){const o=e('option',name);o.value=name;sel.append(o)}
  sel.value=roles.includes(prior)?prior:'';
  const options=$('familyOptions');options.replaceChildren();if(!active)return;
- for(const [name,ids] of layers){
+ for(const [name,ids] of layerOptions()){
   const refs=records.filter(r=>ids.includes(Number(r.id.slice(2)))&&originalReference(r));
   if(!refs.length)continue;
   const d=e('details');d.open=openLayers.has(name);
@@ -440,7 +530,6 @@ function drawOverview(rs,k){
   const [a,b]=core[0].destination===core[1].source?core:[core[1],core[0]];
   node(a.source,130,55,240);node(a.destination,540,55,240);node(b.destination,950,55,240);
   edge([a],'M250 55 H420',335,55);edge([b],'M660 55 H830',745,55);bottom=105;
- }else{
  }
  if(bottom===10||extras.length){
   // Custom packs and other families get a dedicated track per relationship.
@@ -468,7 +557,7 @@ function drawOverview(rs,k){
   bottom+=38;
   for(const [ref,rows] of shared){
    const outbound=isVM(ref.source),y=bottom+27;
-   node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+' AAP VM roles',outbound?180:900,y,330,42,rows.length>1);
+   node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+' '+k+' roles',outbound?180:900,y,330,42,rows.length>1);
    node(outbound?ref.destination:ref.source,outbound?900:180,y,330,42);
    edge(rows,'M345 '+y+' H735',540,y,2);bottom+=54;
   }
@@ -494,9 +583,9 @@ function drawOverview(rs,k){
 
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();
 const k=$('familySelect').value,rs=familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
-$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'&&k==='AAP'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
+$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
 drawOverview(rs,k);
-const list=$('familyRelations');const exportButton=button('Excel · view',()=>exportDraft(aapScope()&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
+const list=$('familyRelations');const exportButton=button('Excel · view',()=>exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
 else list.append(e('p','Initiator → destination port / transport → receiver. Each arrow is a separate connection.','muted'));
 function endpoint(n){
@@ -533,12 +622,15 @@ function aapScope(){return builtIn&&$('familySelect').value==='AAP'}
 function tagProfile(v,all){
  return familyData(v,all||$('familyScope').value==='all').map(r=>{
   const copy={...r};
-  profileOf.set(copy,profileNames[v]);
+  profileOf.set(copy,aapScope()?profileNames[v]:familyKey()+' · '+hostType());
   for(const map of [profileUse,inheritedReference,layerByRow])if(map.has(r))map.set(copy,map.get(r));
   return copy;
  });
 }
-$('allProfile').onclick=()=>{if(aapScope())exportDraft(tagProfile($('version').value,true),'Heimdall_AAP_'+$('version').value+'_All_Draft.xlsx')};
+$('allProfile').onclick=()=>{if(builtIn){
+ const slug=aapScope()?'AAP_'+$('version').value:familyKey().replaceAll(' ','_')+'_'+hostType().replaceAll(' ','_');
+ exportDraft(tagProfile($('version').value,true),'Heimdall_'+slug+'_All_Draft.xlsx')
+}};
 $('bothProfiles').onclick=()=>{if(aapScope())exportDraft(['24','26'].flatMap(v=>tagProfile(v,true)),'Heimdall_AAP_Both_Draft.xlsx')};
 function planningGroups(rs){const groups=new Map();for(const r of rs){for(const p of r.protocol==='TCP/UDP'?['TCP','UDP']:[r.protocol]){const k=JSON.stringify([profileOf.get(r),r.source,r.destination,r.source_zone,r.destination_zone,r.port,p]);if(!groups.has(k))groups.set(k,{p,records:[]});groups.get(k).records.push(r)}}return [...groups.values()]}
 function workbook(rs){
