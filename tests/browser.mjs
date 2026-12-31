@@ -287,6 +287,29 @@ try{
   assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),93);
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
  }
+ for(const width of [320,390,430,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("$('pairMode').click();choosePair('AAP','GitLab');$('version').value='26';$('version').onchange();$('overviewView').click()");
+  assert.equal(await evaluate("document.querySelectorAll('#familyGraph .map-port').length"),3);
+  assert(await evaluate("!$('controls').hidden&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('direction').value='forward';$('direction').onchange();$('routeStrip').querySelector('button').click()");
+  assert(await evaluate("latestMapRows.length===1&&$('connectionDetail').textContent.includes('HTTPS Git')"));
+  await evaluate("$('swapPair').click();$('version').value='24';$('version').onchange()");
+  assert(await evaluate("latestMapRows.length===2&&latestMapRows.every(r=>r.destination==='AAP automation controller')"));
+  await evaluate("choosePair('GitLab','CyberArk');$('fromProduct').onchange()");
+  assert(await evaluate("$('routeStrip').textContent.includes('No verified relationship')&&$('scopeExport').querySelector('button').disabled"));
+  await evaluate("$('planMode').click();$('scenario').value='full';$('scenario').onchange();$('includeFunctional').click();$('servicePicks').querySelector('button').click();$('pathsView').click()");
+  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth&&latestMapRows.some(r=>r.destination==='DNS resolver')"));
+  await evaluate("$('collapseGroups').click()");
+  assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),0);
+ }
+ await evaluate("$('scopeExport').querySelector('button').click()");
+ const planFile='Heimdall_Architecture_Draft.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(planFile));
+ const planBytes=await readFile(join(tmp,planFile));
+ for(const token of ['Master Matrix','CyberArk CCP','DNS resolver','GitLab Runner','Partial planning','AAP 2.4','DRAFT'])assert(planBytes.includes(Buffer.from(token)),token);
+ assert(!planBytes.includes(Buffer.from('AAP platform gateway')));
+ console.log('PASS Architecture Explorer, directional picks, empty state, phone and desktop, scoped Excel download');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');

@@ -252,5 +252,25 @@ assert(run(`functionalExtensions('Dynatrace').filter(r=>r.story==='Cluster inter
 assert(run(`functionalExtensions('OpenShift').filter(r=>r.port==='22623').every(r=>r.source.startsWith('OpenShift'))`));
 assert(run("rpm.some(r=>r.port==='636'&&r.source==='AAP automation controller'&&r.destination==='AD LDAPS service')"));
 assert(run("container.some(r=>r.port==='636'&&r.source==='AAP platform gateway'&&r.destination==='AD LDAPS service')"));
+run("setExplorer('pair');$('version').value='26';choosePair('AAP','GitLab')");
+assert.equal(run("planRows().length"),3);
+assert(run("planRows().every(r=>!eligible(r)&&r.evidence.startsWith('https://')&&r.requirement==='Conditional')"));
+assert.equal(run("$('direction').value='forward';planRows()[0].source"),'AAP automation controller');
+assert.equal(run("$('direction').value='reverse';planRows().length"),2);
+assert.equal(run("$('version').value='24';planRows().every(r=>r.destination==='AAP automation controller')"),true);
+assert.equal(run("choosePair('GitLab','CyberArk');planRows().length"),0);
+run("setExplorer('plan');$('includeFunctional').checked=true;categories.forEach(x=>serviceLayers.add(x));products.forEach(x=>planProducts.add(x))");
+for(const v of ['24','26']){
+ run("$('version').value='"+v+"';renderFamily()");
+ assert(run("latestMapRows.every(r=>!eligible(r)&&profileOf.has(r))"));
+ assert.equal(run("latestMapRows.filter(r=>integrationMeta.has(r)).length"),10);
+ assert(run("latestMapRows.filter(r=>inheritedReference.has(r)).length>800"));
+ assert(run("latestMapRows.some(r=>r.source==='GitLab Runner'&&r.destination==='DNS resolver')"));
+ assert(run("latestMapRows.some(r=>r.source==='AAP execution node'&&r.destination==='DNS resolver')"));
+ assert(run("latestMapRows.some(r=>r.source==='GitLab Runner'&&r.destination==='GitLab')"));
+ assert(run("latestMapRows.some(r=>r.source==='AAP platform gateway')") === (v==='26'));
+}
+console.log('PASS integration direction, both profiles, architecture overlays and candidate isolation');
 run("builtIn=false;records=[];resetLayers();renderFamily()");
 assert.equal(run("familyData().length"),0);
+assert.equal(run("planRows().length"),0);

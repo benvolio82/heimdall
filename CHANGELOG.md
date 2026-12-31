@@ -1,5 +1,10 @@
 # Changelog
 
+## Architecture Explorer (staged)
+- Compare direct calls in either direction, with conditional AAP 2.4 and 2.6 integration examples and distinct GitLab webhook, project update and Runner origins.
+- Select multiple products or a scenario. Add functional and VM service layers to the draft workbook independently of visual filtering. CyberArk covers CCP lookup only.
+- Show partial coverage, evidence scope and assumptions. Generic API references do not establish a deployment. Preserve the offline catalogue and existing product view.
+
 ## Phone workspace (staged)
 - Default to readable port paths at phone widths and expose the port/map switch without opening product filters. Preserve full diagram access, zoom and touch scrolling.
 - Increase key tap targets, use 16px form fields on phones, and search roles, ports and purposes without changing export scope. Clear search and switch views independently.
