@@ -28,6 +28,10 @@ try{
  await call('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
  const nav=await call('Page.navigate',{url:pathToFileURL(join(root,'docs/index.html')).href});if(nav.errorText)throw Error(nav.errorText);
  await until(()=>evaluate("document.querySelector('#count')?.textContent==='104'"));
+ assert(await evaluate("Object.keys(variantOptions).every(k=>choiceSet(k).size===0)"));
+ // Exercise complete reference maps explicitly in regression tests.
+ await evaluate("Object.entries(variantOptions).forEach(([k,opts])=>opts.forEach(([id])=>choiceSet(k).add(id)));renderFamily()");
+
  await evaluate("document.querySelector('#search').value='636';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))");
  assert.equal(await evaluate("document.querySelectorAll('#rows tr').length"),5);
  await evaluate("document.querySelector('#selectVisible').click()");
@@ -305,7 +309,7 @@ try{
   assert(await evaluate("$('controls').hidden&&$('familyGraph').hidden&&$('zoomControls').hidden"));
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
   assert(await evaluate(`['toggleControls','expandMap','pathsView','overviewView','mapSearch','connectionSelect'].every(id=>$(id).getBoundingClientRect().height>=44)`),'touch target '+width);
-  await evaluate("$('toggleControls').click();$('familySelect').value='Dynatrace';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('toggleControls').click()");
+  await evaluate("$('toggleControls').click();$('familySelect').value='Dynatrace';$('familySelect').onchange();variantOptions.Dynatrace.forEach(([id])=>choiceSet('Dynatrace').add(id));$('familyScope').value='all';$('familyScope').onchange();$('toggleControls').click()");
   assert.equal(await evaluate('familyData().length'),93);
   await evaluate("$('mapSearch').value='Hazelcast';$('mapSearch').oninput()");
   assert.equal(await evaluate('visibleMapRows(familyData()).length'),2);
@@ -319,6 +323,7 @@ try{
   assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),93);
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
  }
+ await evaluate("Object.entries(variantOptions).forEach(([k,opts])=>opts.forEach(([id])=>choiceSet(k).add(id)))");
  for(const width of [320,390,430,1360]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
   await evaluate("$('pairMode').click();choosePair('AAP','GitLab');$('version').value='26';$('version').onchange();$('overviewView').click()");
@@ -371,6 +376,38 @@ try{
  await evaluate("$('singleMode').click()");
  assert(await evaluate("$('vmControls').hidden&&!$('familySelect').hidden"));
  console.log('PASS VM planner mobile and desktop, profile download, VM assignments and scoped workbook');
+ await evaluate("optionsByFamily.clear();dbByFamily.clear();$('familySelect').value='SEPM';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();showControls(true)");
+ assert(await evaluate("familyData().every(r=>r.port!=='1433'&&r.destination!=='Peer SEPM')"));
+ await evaluate("document.querySelector('#sepmDB').value='external';document.querySelector('#sepmDB').onchange()");
+ assert(await evaluate("familyData().some(r=>r.source==='SEPM'&&r.destination==='SEPM SQL Server'&&r.port==='1433')"));
+ await evaluate("document.querySelector('[data-variant=SEPM-ha]').click()");
+ assert(await evaluate("familyData().some(r=>r.source==='SEPM secondary'&&r.destination==='SEPM SQL Server')&&familyData().every(r=>r.destination!=='Peer SEPM')"));
+ await evaluate("document.querySelector('[data-variant=SEPM-replication]').click()");
+ assert(await evaluate("familyData().some(r=>r.destination==='Peer SEPM'&&r.port==='8443')"));
+ await rm(join(tmp,'Heimdall_SEPM_Windows_All_Draft.xlsx'),{force:true});
+ await evaluate("document.querySelector('[data-variant=SEPM-replication]').click();$('allProfile').click()");
+ const sepWorkbook=await until(async()=>{try{return await readFile(join(tmp,'Heimdall_SEPM_Windows_All_Draft.xlsx'))}catch{return null}});
+ assert(sepWorkbook.includes(Buffer.from('Software Dependencies'))&&sepWorkbook.includes(Buffer.from('SEPM SQL Server')));
+ assert(!sepWorkbook.includes(Buffer.from('Peer SEPM')));
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("showControls(true);$('familySelect').value='WSUS';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange()");
+  await evaluate("document.querySelector('#wsusDB').value='external';document.querySelector('#wsusDB').onchange()");
+  assert(await evaluate("familyData().some(r=>r.source==='WSUS'&&r.destination==='WSUS SQL Server'&&r.port==='1433')"));
+  await evaluate("document.querySelector('#wsusDB').value='local';document.querySelector('#wsusDB').onchange();$('softwareView').click();$('softwareFind').value='Microsoft IIS';$('softwareFind').onchange()");
+  assert(await evaluate("!$('softwarePanel').hidden&&$('familyGraph').hidden&&$('familyRelations').hidden&&$('softwareList').textContent.includes('Microsoft CA')&&$('softwareList').textContent.includes('WSUS')&&$('softwareList').textContent.includes('Alternative not selected')"));
+  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'software overlay overflow '+width);
+  await evaluate("document.querySelector('#softwareReset').click();$('overviewView').click()");
+  assert(await evaluate("$('softwarePanel').hidden&&!$('familyGraph').hidden&&familyData().every(r=>r.port!=='1433')"));
+ }
+ await evaluate(" $('softwareView').click();$('softwareFind').value='Microsoft IIS';$('softwareFind').onchange();$('softwareList').querySelector('button').click()");
+ const softwareFile='Heimdall_Software_Dependencies.xlsx';
+ await until(async()=> (await readdir(tmp)).includes(softwareFile));
+ const softwareBytes=await readFile(join(tmp,softwareFile));
+ assert(softwareBytes.includes(Buffer.from('Software Dependencies'))&&softwareBytes.includes(Buffer.from('Microsoft CA'))&&softwareBytes.includes(Buffer.from('Alternative not selected')));
+ assert(!softwareBytes.includes(Buffer.from('VAR-')));
+ console.log('PASS SEPM and WSUS variant changes, reverse dependency software overlay and downloads on phone and desktop');
+
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
