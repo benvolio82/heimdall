@@ -140,7 +140,7 @@ try{
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Diagnosis mobile overflow');
  // Exercise actual controls with every optional baseline enabled as a stress fixture.
  await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'));$('familyScope').value='deployment';$('familyScope').dispatchEvent(new Event('change'));for(let i=0;i<24;i++)$('familyOptions').querySelector('input:not(:checked)')?.click()");
- assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),212);
+ assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),213);
  assert.equal(await evaluate("familyData().filter(eligible).length"),0);
  await evaluate("$('expandMap').click();$('layerView').value='platform';$('layerView').onchange();$('vmRole').value='AAP PostgreSQL';$('vmRole').onchange()");
  assert.equal(await evaluate("familyData().length"),24);
@@ -152,9 +152,9 @@ try{
  await evaluate("$('mapMode').value='overview';$('mapMode').onchange()");
  await verifyOverview();
  await evaluate("$('expandMap').click();$('layerView').value='combined';$('vmRole').value='';$('vmRole').onchange()");
- assert.equal(await evaluate("familyData().length"),212);
+ assert.equal(await evaluate("familyData().length"),213);
  await evaluate("$('version').value='24';$('version').onchange();$('familyScope').value='all';$('familyScope').onchange()");
- assert.equal(await evaluate('familyData().length'),166);
+ assert.equal(await evaluate('familyData().length'),167);
  await verifyOverview();await verifyPaths();
  await evaluate("$('bothProfiles').click()");
  const bothFile='Heimdall_AAP_Both_Draft.xlsx';
@@ -162,7 +162,7 @@ try{
  const combined=(await readFile(join(tmp,bothFile))).toString('utf8');
  assert(combined.includes('Master Matrix')&&combined.includes('AAP 2.4 · RPM')&&combined.includes('AAP 2.6 · Containerised'));
  await evaluate("$('version').value='26';$('version').onchange()");
- assert.equal(await evaluate('familyData().length'),225);
+ assert.equal(await evaluate('familyData().length'),226);
  await verifyOverview();await verifyPaths();
  await evaluate("$('familyScope').value='deployment';$('familyScope').onchange();showControls(true);$('toggleControls').click()");
  assert(await evaluate("$('controls').hidden&&$('workspace').getBoundingClientRect().top<document.querySelector('.bar').getBoundingClientRect().top"));
@@ -182,7 +182,7 @@ try{
      })`),name+' path overlap at '+width);
    }
  }
- console.log('PASS 13 families at 320, 390, 768 and 1360 px, 212 AAP paths including alternatives, draft gates');
+ console.log('PASS 13 families at 320, 390, 768 and 1360 px, 213 AAP paths including alternatives, draft gates');
  // Exercise each whole-product map with real control events and saved files.
  for(const k of await evaluate('Object.keys(deployments)')){
    await evaluate(`$('familySelect').value=${JSON.stringify(k)};$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('mapMode').value='overview';$('mapMode').onchange();showControls(true)`);
@@ -195,6 +195,7 @@ try{
    await until(async()=> (await readdir(tmp)).includes(filename));
    const contents=(await readFile(join(tmp,filename))).toString('utf8');
    assert(contents.includes('Master Matrix')&&contents.includes(k+' · ')&&contents.includes('Engineering Detail'));
+   assert(contents.includes('FLOW-'+k.replaceAll(' ','_')+'-'),k+' whole export includes functional extensions');
    if(k==='GitLab')assert(contents.includes('H-061')&&contents.includes('H-028@GitLab Runner'));
  }
  console.log('PASS 12 additional product overlays, labelled all-path diagrams and whole-profile XLSX downloads from filtered views');

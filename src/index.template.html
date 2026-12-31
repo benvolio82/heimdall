@@ -245,7 +245,7 @@ fam.innerHTML=`<div class="topActions"><button id="toggleControls" aria-controls
 <select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view"><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
 <select id="hostType" aria-label="VM operating system"><option>RHEL</option><option>Windows</option></select>
 <div id="profileDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
-<small>All ports includes every modelled reference alternative for this profile. Review locally before use.</small></div>
+<small>All ports includes optional roles and alternative listeners. Review use cases and local settings. Functional extensions appear in this map and its Excel exports only.</small></div>
 <div id="layerPanel" hidden><strong id="platformTitle"></strong>
 <p class="muted">One host per role assumed. Choices apply across roles. Exclude co-located services and unsupported agents.</p>
 <select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
@@ -274,16 +274,16 @@ const layers=[
 // Host assumptions are for draft planning. Deliberately exclude clients, API
 // aliases, external targets and agent processes from the VM role list.
 const deployments={
- GitLab:['GitLab','GitLab Runner'],
- 'Carbon Black':['Carbon Black EDR primary','Carbon Black EDR minion'],
+ GitLab:['GitLab','GitLab Runner','GitLab Gitaly'],
+ 'Carbon Black':['Carbon Black EDR primary','Carbon Black EDR minion','Carbon Black Event Forwarder'],
  Dynatrace:['Dynatrace ActiveGate','Dynatrace Managed cluster'],
  ServiceNow:['ServiceNow MID Server'],
  Splunk:['Splunk Heavy Forwarder','Splunk receiver','Splunk deployment server','Splunk indexer cluster manager','Splunk indexer cluster peer','Splunk search head cluster member'],
- Tenable:['Tenable Security Center','Nessus Manager','Nessus Scanner','Tenable Network Monitor','Peer Tenable Security Center'],
- Nutanix:['Nutanix Prism Central','Nutanix Objects','Nutanix Calm'],
+ Tenable:['Tenable Security Center','Nessus Manager','Nessus Scanner','Tenable Network Monitor','Peer Tenable Security Center','Nessus Manager child','Tenable Security Center Director'],
+ Nutanix:['Nutanix Prism Central','Nutanix Prism Element CVM','Nutanix Objects','Nutanix Calm'],
  WSUS:['Downstream WSUS','Upstream WSUS'],
  SolarWinds:['SolarWinds additional polling engine','SolarWinds main polling engine'],
- SEPM:['SEPM'],OpenShift:['OpenShift node'],NetBackup:['NetBackup primary server','NetBackup media server']
+ SEPM:['SEPM','Peer SEPM'],OpenShift:['OpenShift node','OpenShift control plane','OpenShift ingress node'],NetBackup:['NetBackup primary server','NetBackup media server']
 };
 const windowsLayers=[
  ['Core · DNS & time',[1,2]],['Identity · Active Directory',[21,22,23,24,25,75,76,77,78]],
@@ -310,6 +310,134 @@ function rolesFor(rs){
  if(!builtIn)return [];
  return deployments[familyKey()].filter(role=>endpoints.has(role)||endpoints.has(role+' API')||endpoints.has(role+' management API'));
 }
+// Only model explicit initiators. These are alternatives for review, not a site inventory.
+function functionalExtensions(k,version){
+ const items=[];
+ function route(source,destination,port,purpose,context,evidence,protocol='TCP'){
+  const id=['FLOW',k,k==='AAP'?version:'',source,destination,protocol,port].filter(Boolean).join('-').replace(/[^A-Za-z0-9-]+/g,'_');
+  const row={id,source,destination,port:String(port),protocol,purpose,story:context,impact:'May interrupt '+purpose,
+   confidence:'Candidate',tenant_clearance:'Unknown',requirement:'Conditional',owner:'',source_zone:'',destination_zone:'',
+   evidence,evidence_scope:'Conditional reference · verify version, origin and configured listener',
+   remarks:purpose+'. Check deployment mode, host separation, policy and actual endpoint before requesting a rule.'};
+  profileUse.set(row,context);items.push(row);
+ }
+ if(k==='Dynatrace'){
+  const ag='Dynatrace ActiveGate',managed='Dynatrace Managed cluster',api='Kubernetes API service';
+  const nodes='https://docs.dynatrace.com/managed/cluster/prerequisites/cluster-node-ports';
+  route('Dynatrace console user',managed,443,'Managed web console over HTTPS','Administration',nodes);
+  route('Dynatrace API client',managed,443,'Direct Managed REST API','API access',nodes);
+  for(const p of [443,8443])route('Dynatrace OneAgent',managed,p,'Direct Managed endpoint · verify routing and configured listener','Telemetry',nodes);
+  const peer='Peer Dynatrace Managed node';
+  // Each role represents a distinct node. Never expand cluster listeners to client machines.
+  const internal=[['5701-5710','Hazelcast'],[5711,'Nodekeeper'],[8018,'Nodekeeper'],
+   [7000,'Cassandra'],[7001,'Cassandra'],[9042,'Cassandra'],[7199,'JMX'],[8019,'Upgrade UI'],
+   [8020,'Server HTTP'],[8021,'Server HTTPS'],[8022,'NGINX · alternate to 443, confirm forwarding'],
+   [443,'HTTPS'],[8443,'Monitoring'],[9200,'Search'],[9300,'Search transport'],[9998,'Embedded ActiveGate']];
+  for(const [port,service] of internal){
+   for(const [from,to] of [[managed,peer],[peer,managed]]){
+    route(from,to,port,'Managed peers only · '+service+' · verify TCP listener','Cluster internal',nodes);
+   }
+  }
+  route('Dynatrace API client',ag,9999,'Environment ActiveGate API when enabled','API access','https://docs.dynatrace.com/latest/ingest/dynatrace-activegate/installation/linux-default-settings');
+  route('OTLP exporter',ag,9999,'OTLP over HTTPS via Environment ActiveGate','Telemetry','https://docs.dynatrace.com/docs/ingest-from/opentelemetry/otlp-api');
+  route('OTLP exporter',managed,443,'Alternative OTLP endpoint on Managed when configured','Telemetry','https://docs.dynatrace.com/docs/ingest-from/opentelemetry/otlp-api');
+  route(ag,'Monitored network device',161,'Optional SNMP extension polling','Network monitoring','https://docs.dynatrace.com/latest/observe/networks','UDP');
+  route('Monitored network device',ag,162,'Trap receiver only when configured on UDP 162','Network monitoring','https://docs.dynatrace.com/latest/ingest/extension-data-sources/snmp/snmptraps-data-source','UDP');
+  const kube='https://docs.dynatrace.com/latest/ingest/k8s-reference/network';
+  route('Dynatrace Operator',managed,443,'Kubernetes integration with Managed endpoint','Kubernetes monitoring',kube);
+  route('Dynatrace Operator',api,443,'Operator lifecycle via in-cluster service','Kubernetes monitoring',kube);
+  route(ag,api,443,'Only for in-cluster ActiveGate resource collection','Kubernetes monitoring',kube);
+  route('Dynatrace Operator CSI driver','Private registry',443,'Optional private code module downloads','Kubernetes monitoring',kube);
+ }
+ if(k==='Nutanix'){
+  const pc='Nutanix Prism Central',pe='Nutanix Prism Element CVM',remote='Remote Nutanix CVM',dr='https://portal.nutanix.com/page/documents/ports-and-protocols?productType=DR+-+Disaster+Recovery+%28formerly+Leap%29';
+  const calm='https://portal.nutanix.com/page/documents/details?targetId=Self-Service-Admin-Operations-Guide-v4_4_0_1%3Anuc-single-vm-blueprint-configure-connection-t.html';
+  route('Nutanix Calm','Linux guest',22,'SSH login check · confirm actual execution host','VM provisioning',calm);
+  route('Nutanix Calm','Windows guest',5986,'PowerShell HTTPS login check · confirm execution host','VM provisioning',calm);
+  route('Nutanix Calm','Windows guest',5985,'Alternative PowerShell HTTP only if explicitly authorised','VM provisioning',calm);
+  route('Prism administrator',pe,9440,'Prism Element console and API','Administration','https://portal.nutanix.com/page/documents/list?filterKey=software&filterVal=Ports+and+Protocols&type=software');
+  for(const [a,b] of [[pc,pe],[pe,pc]])route(a,b,9440,'Registered clusters only · check each CVM and configured cluster VIP','Prism registration','https://portal.nutanix.com/page/documents/details?targetId=Web-Console-Guide-Prism%3Aportal-full-page-view-html');
+  route(pc,'AD LDAPS service',636,'Directory authentication via configured LDAPS URI','Identity','https://portal.nutanix.com/page/documents/details?targetId=Nutanix-Security-Guide-v7_6%3Aportal-full-page-view-html');
+  route(pc,'Remote Prism Central',9440,'DR only · remote management API','Disaster recovery',dr);
+  route(pc,'Remote Prism Central',9300,'DR only · secondary Prism Central fanout','Disaster recovery',dr);
+  route(pe,pc,9301,'DR only · local fanout back to Prism Central','Disaster recovery',dr);
+  route(pe,remote,2020,'DR only · replication coordination','Disaster recovery',dr);
+  route(pe,remote,2009,'DR only · replicated VM data transfer','Disaster recovery',dr);
+ }
+ if(k==='OpenShift'){
+  const node='OpenShift node',cp='OpenShift control plane',lb='OpenShift API load balancer',
+   ingress='OpenShift ingress load balancer',router='OpenShift ingress node',edge='https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/installing_on_bare_metal/bare-metal-post-installation-configuration',net='https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/pdf/installing_on_bare_metal/OpenShift_Container_Platform-4.20-Installing_on_bare_metal-en-US.pdf#page=123';
+  const oc=(a,b,p,why,context,ref=edge,proto='TCP')=>route(a,b,p,'4.20 bare metal · '+why,context,ref,proto);
+  oc('API client',lb,6443,'Kubernetes API endpoint','Cluster API');
+  oc(node,lb,6443,'Cluster API access','Cluster API');
+  oc(lb,cp,6443,'API backend','Cluster API');
+  oc(node,lb,22623,'Node-only Ignition endpoint during provisioning','Provisioning');
+  oc(lb,cp,22623,'Internal machine configuration backend','Provisioning');
+  for(const port of [443,80]){
+   const mode=port===443?'HTTPS':'HTTP only where enabled';
+   oc('Application client',ingress,port,mode+' frontend','Application ingress');
+   oc(ingress,router,port,mode+' backend','Application ingress');
+  }
+  oc(ingress,router,1936,'Router health checks if configured','Ingress health');
+  oc(cp,'Peer OpenShift control plane',2379,'etcd client to remote member only','Control plane',net);
+  oc(cp,'Peer OpenShift control plane',2380,'etcd replication between distinct members','Control plane',net);
+  oc(node,'Peer OpenShift node',6081,'Geneve between distinct overlay nodes','Cluster networking',net,'UDP');
+ }
+ if(k==='Tenable'){
+  const sc='Tenable Security Center',nm='Nessus Manager',ports='https://docs.tenable.com/security-center/6_10/Content/PortRequirements.htm',integration='https://connect.tenable.com/kb/tenable-connect-support/what-ports-are-required-for-tenable-products/110126';
+  route('Tenable Sensor Proxy',sc,8837,'Linked scans via Sensor Proxy only','Sensor integration',integration);
+  route('Security administrator','Tenable Network Monitor',8835,'Network Monitor console where configured','Administration','https://docs.tenable.com/security-center/director/6_7/Content/PortRequirements.htm');
+  route('Security administrator',sc,443,'Security Center web console','Administration',ports);
+  route('Tenable Security Center Director',sc,443,'Only if managed by Director','Central management',ports);
+  route('Security administrator',nm,8834,'Manager web console on configured HTTPS port','Administration',integration);
+  route(sc,nm,8834,'Manager integration · use parent for a cluster','Agent management',integration);
+  route('Nessus Manager child',nm,8834,'Cluster only · child links to parent listener','Agent management','https://docs.tenable.com/nessus/Content/manage-nodes.htm');
+  for(const port of [25,465,587])route(sc,'SMTP relay',port,'Notifications · choose the configured relay listener only','Notifications',ports);
+  route(sc,'Syslog collector',514,'Optional syslog forwarding over UDP','Logging',integration,'UDP');
+  route(sc,'Syslog collector',514,'Alternative syslog forwarding over TCP','Logging',integration);
+  route(sc,'Tenable Log Correlation Engine',22,'Legacy LCE only · event queries','Legacy integration',integration);
+  route(sc,'Tenable Log Correlation Engine',1243,'Legacy LCE only · event reporting','Legacy integration',integration);
+ }
+ if(k==='GitLab'){
+  for(const p of [8075,9999])route('GitLab','GitLab Gitaly',p,'Remote Gitaly only · '+(p===9999?'TLS listener':'non-TLS only if approved'),'Repository storage','https://docs.gitlab.com/administration/package_information/defaults/');
+  route('GitLab Runner','GitLab container registry',443,'Alternative HTTPS registry endpoint for local executor','Container images','https://docs.gitlab.com/administration/package_information/defaults/');
+ }
+ if(k==='Carbon Black')route('Carbon Black Event Forwarder','Carbon Black EDR primary',5004,'External event forwarder only · confirm configured RabbitMQ listener','Event forwarding','https://knowledge.broadcom.com/external/article/285717');
+ if(k==='ServiceNow'){
+  const mid='ServiceNow MID Server',e='https://www.servicenow.com/docs/r/servicenow-platform/mid-server/c_MIDServerConnectionPrerequisites.html';
+  route(mid,'UNIX managed host',22,'Authorised SSH integration only','Host management',e);
+  route(mid,'Monitored network device',161,'Configured SNMP integration','Network monitoring',e,'UDP');
+  route(mid,'Windows managed host',135,'WMI endpoint mapper only · confirm separate negotiated DCOM ports locally','Windows management',e);
+ }
+ if(k==='Splunk'){
+  const sh='Splunk search head cluster member';
+  route('Splunk Web user',sh,8000,'Splunk Web if exposed on default listener','Administration','https://help.splunk.com/en/splunk-enterprise/administer/distributed-search/9.0/deploy-search-head-clustering/system-requirements-and-other-deployment-considerations-for-search-head-clusters');
+  route(sh,'Peer Splunk search head',8089,'Cluster member management between distinct hosts','Search head clustering','https://help.splunk.com/en/splunk-enterprise/administer/distributed-search/9.0/deploy-search-head-clustering/system-requirements-and-other-deployment-considerations-for-search-head-clusters');
+  route('Splunk REST client','Splunk deployment server',8089,'Management API where authorised','Administration','https://help.splunk.com/en/splunk-enterprise/administer/inherit-a-splunk-deployment/10.6/inherited-deployment-tasks/components-and-their-relationship-with-the-network');
+ }
+ if(k==='WSUS')for(const p of [8530,8531])route('Downstream WSUS','Upstream WSUS',p===8530?80:443,'Alternative to '+p+' only for an internal upstream using a custom web binding','Update synchronisation','https://learn.microsoft.com/en-us/windows/deployment/update/waas-manage-updates-wsus');
+ if(k==='SEPM'){
+  route('SEPM administrator','SEPM',8443,'Web management console','Administration','https://knowledge.broadcom.com/external/article/277366');
+  route('SEPM','Peer SEPM',8443,'Inter-manager communication only between partner sites','Replication','https://knowledge.broadcom.com/external/article/277366');
+ }
+ if(k==='SolarWinds'){
+  const main='SolarWinds main polling engine',other='SolarWinds additional polling engine';
+  for(const [a,b] of [[main,other],[other,main]])route(a,b,17777,'Platform services across separate polling engines','Platform services','https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-solarwinds-port-requirements.htm?CMP=DIRECT&CMPSource=THW');
+  route('SolarWinds administrator',main,443,'HTTPS console hosted on main engine only','Administration','https://documentation.solarwinds.com/en/success_center/orionplatform/content/core-logging-in-to-the-web-console.htm');
+ }
+ if(k==='NetBackup'){
+  const primary='NetBackup primary server',media='NetBackup media server';
+  route(media,primary,1556,'Media server initiates PBX communication','Backup control','https://www.veritas.com/support/en_US/doc/80731497-164313255-1#page=8');
+  route(media,'Peer NetBackup media server',1556,'PBX only between participating media servers','Media coordination','https://www.veritas.com/content/support/en_US/doc/80731497-168311284-0/v124789605-168311284');
+  route('Backup administrator',primary,443,'NetBackup 10.4 web console if using default HTTPS','Administration','https://docs.cohesity.com/docs/netbackup/10.4/150157642-163004333-0/v133191867-163004333');
+ }
+ if(k==='AAP'){
+  route(version==='24'?'AAP automation controller':'AAP platform gateway','AD LDAPS service',636,'Only for a direct LDAP authenticator configured with LDAPS on 636','Application authentication',version==='24'?'https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/pdf/red_hat_ansible_automation_platform_hardening_guide/red_hat_ansible_automation_platform-2.4-red_hat_ansible_automation_platform_hardening_guide-en-us.pdf#page=31':'https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/secure-proc_controller_set_up_ldap');
+ }
+ return items;
+}
+
+
 function extraProductRows(k){
  const paths=[];
  function add(source,destination,port,purpose,evidence){
@@ -393,13 +521,15 @@ function baseFamily(v=$('version').value,all=$('familyScope').value==='all'){
  if(builtIn&&$('familySelect').value==='AAP'&&(v==='24'||all)){
   const functional=v==='24'?referencePaths(v,false)
     :records.filter(r=>(/^AAP /i.test(r.source)||/^AAP /i.test(r.destination))&&originalReference(r));
+  functional.push(...functionalExtensions('AAP',v));
   return all?[...functional,...referencePaths(v,true)]:functional;
  }
  const p=familyPatterns[$('familySelect').value];
  const matches=records.filter(r=>p.test(r.source)||p.test(r.destination));
- if(!builtIn||familyKey()==='AAP')return matches;
+ if(!builtIn)return matches;
+ if(familyKey()==='AAP')return [...matches,...functionalExtensions('AAP',v)];
  const base=all?matches.filter(originalReference):matches;
- return [...base,...extraProductRows(familyKey())];
+ return [...base,...extraProductRows(familyKey()),...functionalExtensions(familyKey(),v)];
 }
 function familyData(v=$('version').value,all=$('familyScope').value==='all'){
  const rs=baseFamily(v,all);
@@ -488,7 +618,7 @@ function drawOverview(rs,k){
   labels.push({label,x,y,i,count:rows.length});
  }
  const functional=rs.filter(r=>!inheritedReference.has(r));
- const extras=functional.filter(r=>profileUse.has(r)&&r.id.startsWith('AAP26-X'));
+ const extras=functional.filter(r=>profileUse.has(r)&&(r.id.startsWith('AAP26-X')||r.id.startsWith('FLOW-AAP-26-')));
  const core=functional.filter(r=>!extras.includes(r));
  const routes={
   62:['M220 45 H390',304,45],
@@ -597,7 +727,7 @@ for(const r of [...rs].sort((a,b)=>a.source.localeCompare(b.source)||a.destinati
  const row=e('div',undefined,'family-rel');
  const port=e('span',r.port+' / '+r.protocol,'flow-port');
  port.setAttribute('aria-label','to destination port '+r.port+' over '+r.protocol);
- const note=e('small',(inheritedReference.has(r)?'Platform · ':'Functional · ')+r.purpose+' · '+r.requirement+' · '+r.confidence+' ','flow-note');
+ const note=e('small',(inheritedReference.has(r)?'Platform · ':profileUse.has(r)?'Functional · '+profileUse.get(r)+' · ':'Functional · ')+r.purpose+' · '+r.requirement+' · '+r.confidence+' ','flow-note');
  const link=sourceLink(r.evidence,'Evidence');if(link)note.append(link);
  row.append(endpoint(r.source),port,endpoint(r.destination),note);list.append(row);
 }}
