@@ -361,7 +361,7 @@ run("choiceSet('SEPM').delete('replication');renderFamily()");
 const sepmRows=run("tagProfile('26',true)");
 assert(sepmRows.every(r=>r.destination!=='Peer SEPM'&&r.source!=='Peer SEPM'));
 const sepmBlob=Buffer.from(await run("workbook(tagProfile('26',true))").arrayBuffer());
-assert(sepmBlob.includes(Buffer.from('Software Dependencies'))&&sepmBlob.includes(Buffer.from('SEPM SQL Server'))&&!sepmBlob.includes(Buffer.from('Peer SEPM')));
+assert(sepmBlob.includes(Buffer.from('Software Dependencies'))&&sepmBlob.includes(Buffer.from('Microsoft SQL Server (SEPM)'))&&sepmBlob.includes(Buffer.from('Alternative not selected')));
 if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/sepm.xlsx',sepmBlob);
 run("$('familySelect').value='WSUS';dbByFamily.set('WSUS','external');renderFamily()");
 assert(run("familyData().some(r=>r.destination==='WSUS SQL Server'&&r.port==='1433')"));
@@ -429,3 +429,27 @@ const caBlob=Buffer.from(await run("workbook(tagProfile('26',true))").arrayBuffe
 if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/ca.xlsx',caBlob);
 assert(run("records.length===104&&records.every(r=>!eligible(r))"));
 console.log('PASS CyberArk hardened-role isolation, Keycloak database/cluster/proxy/metrics alternatives, CA publishing and remote enrollment, Excel drafts');
+// The always-visible database presets are distinct from firewall paths and never infer SQL HA.
+run("explorer='single';$('familySelect').value='SEPM';$('familyScope').value='all';optionsByFamily.clear();dbByFamily.clear();renderFamily()");
+assert(run("!$('sepmProfile').hidden&&familyData().every(r=>r.port!=='2638'&&r.port!=='1433')"));
+for(const [mode,index] of [['local',0],['local-sql',1],['external',2],['external',3],['external',4]]){
+ run("$('sepmProfile').children[1].children["+index+"].onclick()");
+ assert.equal(run("dbPlacement('SEPM')"),mode);
+ const expected=index<2?0:index===2?1:2;
+ assert.equal(run("familyData().filter(r=>r.port==='1433'&&['SEPM SQL Server','Peer SEPM SQL Server'].includes(r.destination)).length"),expected);
+ assert(run("familyData().every(r=>r.port!=='2638')"));
+ assert.equal(run("familyData().some(r=>r.destination==='Peer SEPM SQL Server')"),index===4);
+ assert.equal(run("familyData().some(r=>r.source==='SEPM secondary'&&r.destination==='SEPM SQL Server')"),index===3);
+ assert.equal(run("familyData().some(r=>r.destination==='Peer SEPM'&&r.port==='8443')"),index===4);
+ assert.equal(run("softwareDependencies(['SEPM']).filter(d=>d.component==='Microsoft SQL Server'&&d.condition.startsWith('Applicable reference')).length"),index===4?2:1);
+ const bytes=Buffer.from(await run("workbook(tagProfile('26',true))").arrayBuffer());
+ assert(bytes.includes(Buffer.from('SEPM database placement')));
+ if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/sepm-profile-'+index+'.xlsx',bytes);
+}
+run("explorer='plan';planProducts.clear();planProducts.add('SEPM');$('includeFunctional').checked=true;serviceLayers.clear();renderFamily()");
+assert(run("!$('sepmProfile').hidden&&planRows().some(r=>r.source==='Peer SEPM'&&r.destination==='Peer SEPM SQL Server'&&r.port==='1433')"));
+run("$('sepmProfile').children[1].children[1].onclick()");
+assert(run("planRows().every(r=>r.port!=='1433'&&r.port!=='2638'&&r.destination!=='Peer SEPM')"));
+run("builtIn=false;records=[];resetLayers();renderFamily()");
+assert(run("$('sepmProfile').hidden&&familyData().length===0"));
+console.log('PASS SEPM five database architecture presets, separate site database, no local firewall rules, architecture scope and imported-pack isolation');

@@ -388,8 +388,8 @@ try{
  await rm(join(tmp,'Heimdall_SEPM_Windows_All_Draft.xlsx'),{force:true});
  await evaluate("document.querySelector('[data-variant=SEPM-replication]').click();$('allProfile').click()");
  const sepWorkbook=await until(async()=>{try{return await readFile(join(tmp,'Heimdall_SEPM_Windows_All_Draft.xlsx'))}catch{return null}});
- assert(sepWorkbook.includes(Buffer.from('Software Dependencies'))&&sepWorkbook.includes(Buffer.from('SEPM SQL Server')));
- assert(!sepWorkbook.includes(Buffer.from('Peer SEPM')));
+ assert(sepWorkbook.includes(Buffer.from('Software Dependencies'))&&sepWorkbook.includes(Buffer.from('Microsoft SQL Server (SEPM)')));
+ assert(sepWorkbook.includes(Buffer.from('Alternative not selected')));
  for(const width of [320,390,768,1360]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
   await evaluate("showControls(true);$('familySelect').value='WSUS';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange()");
@@ -422,6 +422,19 @@ try{
   assert(await evaluate("familyData().some(r=>r.source==='CA Web Enrollment'&&r.port==='135')&&familyData().some(r=>r.destination==='CA Online Responder')&&document.documentElement.scrollWidth<=innerWidth"));
  }
  console.log('PASS CyberArk, Keycloak and Microsoft CA profile selection and diagrams at 320/390/768/1360px');
+
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("showControls(true);$('familySelect').value='SEPM';$('familySelect').onchange();$('familyScope').value='product';$('familyScope').onchange();$('overviewView').click();showControls(false)");
+  assert(await evaluate("!$('sepmProfile').hidden&&$('sepmProfile').querySelectorAll('[data-sepm-profile]').length===5&&document.documentElement.scrollWidth<=innerWidth"));
+  for(const [id,expected] of [['local',0],['local-sql',0],['external',1],['external-ha',2],['external-sites',2]]){
+   await evaluate("document.querySelector('[data-sepm-profile="+id+"]').click()");
+   assert.equal(await evaluate("familyData().filter(r=>r.port==='1433').length"),expected);
+   assert(await evaluate("familyData().every(r=>r.port!=='2638')&&document.querySelectorAll('#sepmProfile button[aria-pressed=true]').length===1&&document.documentElement.scrollWidth<=innerWidth"));
+   if(id==='external-sites')assert(await evaluate("familyData().some(r=>r.source==='Peer SEPM'&&r.destination==='Peer SEPM SQL Server')&&$('familyGraph').textContent.includes('Microsoft SQL Server')"));
+  }
+ }
+ console.log('PASS SEPM database architecture preset selection with filters hidden, five variants and mobile/desktop overflow');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
