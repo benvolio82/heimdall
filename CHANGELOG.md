@@ -1,5 +1,11 @@
 # Changelog
 
+## SEPM database architecture presets (staged)
+- List five selectable database reference presets next to the map, including bundled Express, co-located separately installed SQL, dedicated external SQL, two managers sharing SQL, and two replication sites with their own external SQL. The default bundled placement stays a generic reference; no installed topology inferred.
+- Display Microsoft SQL Server explicitly, including same-host software dependency (not a firewall arrow). Local SQL Express TCP 2638 is a local listener reference only; external TCP 1433 is conditional.
+- Keep optional replication independent from same-site failover. Selecting a preset resets the SEPM options; SQL-level HA is not inferred. Include selected database placement in draft Excel and retain all alternatives in software reference sheet.
+- Regenerate offline HTML and validate unchanged 104-entry reference catalogue, local/external exports and mobile controls.
+
 ## Identity and certificate services (staged)
 - Add candidate CyberArk Vault, PVWA, CPM, PSM, optional DR, CCP, HTML5, PTA and LDAPS paths; exclude hardened Vaults and appliances from automatic common-agent baselines. Target connectors and PTA ingestion remain review gaps.
 - Add Keycloak / SSO direct HTTPS, optional reverse proxy, separate PostgreSQL or MS SQL, cache clustering, LDAPS and private management listener profiles. Unknown or co-located database placement does not imply a supported production database.
