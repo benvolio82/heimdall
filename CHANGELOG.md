@@ -1,5 +1,10 @@
 # Changelog
 
+## Architecture workspace (staged)
+- Expand the map, choose functional and platform layers, and inspect an AAP role. Platform services are optional, with one RHEL VM assumed per role. Service selections apply across the profile.
+- Keep DNS and AD choices separate. Add Dynatrace OneAgent and four NetBackup 10.4 PBX client directions, keeping the API reference separate. Use the active scope for draft export.
+- 104 reference candidates, 112 transport rows. No tenant approval or configuration discovery.
+
 ## Network overview labels (staged)
 - Show destination port and transport on each arrow. Separate parallel and reverse AAP paths, group identical inherited services with role counts, and retain per-role exports. Narrow screens can scroll the map horizontally.
 

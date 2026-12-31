@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const catalogue=JSON.parse(fs.readFileSync(root+'src/catalogue.json','utf8'));
 const frozenBytes=fs.readFileSync(root+'src/catalogue.json');
-assert.equal(createHash('sha1').update('blob '+frozenBytes.length+'\0').update(frozenBytes).digest('hex'),'5c5be0f88c5127e5e879a88af5bb648bdb5c70d3','Catalogue changed during freeze');
+assert.equal(createHash('sha1').update('blob '+frozenBytes.length+'\0').update(frozenBytes).digest('hex'),'46b20f1ddb5ca7c6c4f8e5ab2f255b4d4073b43c','Catalogue changed during freeze');
 const html=fs.readFileSync(root+'docs/index.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert(catalogue.length>0);
@@ -45,7 +45,7 @@ assert.equal(run('focus'),'RHEL tenant VM');
 assert(run('chosen.size')>0);
 assert(run('selected().some(r=>r.port==="464")'));
 assert.equal(run('records.filter(eligible).length'),0);
-assert.equal(catalogue.length,100);
+assert.equal(catalogue.length,104);
 assert(catalogue.every(r=>['Official product documentation','Protocol standard'].includes(r.evidence_class)&&r.evidence_scope));
 assert(catalogue.filter(r=>r.evidence_class==='Protocol standard').every(r=>r.evidence.startsWith('https://www.rfc-editor.org/')));
 assert(!catalogue.some(r=>['H-036','H-060','H-065','H-072','H-074','H-086'].includes(r.id)));
@@ -56,7 +56,7 @@ assert(run('selected().some(r=>r.destination==="AAP private automation hub"&&r.p
 assert(run('selected().some(r=>r.port==="27199")'));
 assert(run('selected().every(r=>r.confidence==="Candidate")'));
 console.log('PASS: catalogue structure, exact search, selection, validation gates, XLSX ZIP, no runtime network calls');
-assert.equal(run('records.filter(r=>r.requirement==="Conditional").length'),100);
+assert.equal(run('records.filter(r=>r.requirement==="Conditional").length'),104);
 assert.equal(run('normal({...records[0],requirement:undefined}).requirement'),'Unassessed');
 assert.throws(()=>run('normal({...records[0],requirement:"Invalid"})'));
 run("$('requirementFilter').value='Mandatory'");assert.equal(run('selected(true).length'),0);run("$('requirementFilter').value=''");
@@ -101,17 +101,17 @@ assert.equal(run("impactPaths([{...fixture[0],source_zone:''},fixture[2]],'Targe
 run("focus='AAP PostgreSQL';$('search').value='unrelated';$('impactPanel').open=true;redraw()");
 assert.equal(run("$('impactFocus').textContent"),'AAP PostgreSQL');
 assert(run("$('impactResults').children.length>=4"));
-assert.equal(run("records.length"),100);
+assert.equal(run("records.length"),104);
 console.log('PASS: impact incoming/outgoing, two-step paths, deduplication, cycle and zone isolation, unknown-zone caveat, empty/capped results, filter independence');
 
 // Export all is independent of focus, filtered results and chosen rows.
 run("$('search').value='636';$('status').value='';redraw();chosen.clear();$('selectVisible').onclick()");
 assert.equal(run('chosen.size'),5);
-assert.equal(run("$('draftAll').textContent"),'Export all 100 rules (Excel)');
+assert.equal(run("$('draftAll').textContent"),'Export all 104 rules (Excel)');
 assert.equal(run("$('draftAll').disabled"),false);
 run('globalThis.exported=[];exportDraft=(rs,filename)=>exported.push({ids:rs.map(r=>r.id),filename});$("draftAll").onclick();$("draft").onclick()');
-assert.equal(run('exported[0].ids.length'),100);
-assert.equal(run('new Set(exported[0].ids).size'),100);
+assert.equal(run('exported[0].ids.length'),104);
+assert.equal(run('new Set(exported[0].ids).size'),104);
 assert.equal(run('exported[1].ids.length'),5);
 assert.equal(run('chosen.size'),5);
 assert.equal(run('records.filter(eligible).length'),0);
@@ -136,14 +136,14 @@ assert(run("diagnosis(records.find(r=>r.id==='H-032'),'Connection timed out').me
 assert(run("diagnosis(records.find(r=>r.id==='H-002')).check.includes('TCP reachability does not test UDP')"));
 assert.equal(run("errorExamples(records.find(r=>r.id==='H-002')).length"),0);
 assert.equal(run("records.filter(r=>searchConnection(r,'636')).length"),5);
-assert.equal(run("planningGroups(records).length"),108);
+assert.equal(run("planningGroups(records).length"),112);
 assert.equal(run("records.filter(eligible).length"),0);
 assert.equal(run("searchConnection(records[0],'!!!')"),false);
 run("$('search').value='Windows tenant VM NXDOMAIN';$('search').oninput()");
 assert.equal(run('view'),'impact');
 if(process.env.ALL_RULES_XLSX)fs.writeFileSync(process.env.ALL_RULES_XLSX,new Uint8Array(await run('workbook(records)').arrayBuffer()));
 if(process.env.MIXED_RULES_XLSX)fs.writeFileSync(process.env.MIXED_RULES_XLSX,new Uint8Array(await run('workbook([records[0],{...records[0],id:"local-mixed",protocol:"TCP"}])').arrayBuffer()));
-console.log('PASS: all 100 labels, context-bound error lookup, product plus error search, diagnosis checks, exact numeric ports, 108 groups, unchanged eligibility');
+console.log('PASS: all 104 labels, context-bound error lookup, product plus error search, diagnosis checks, exact numeric ports, 112 groups, unchanged eligibility');
 
 run("focus='AAP execution node';redraw();$('familyScope').value='product';renderFamily()");
 assert.equal(run("$('familySelect').value"),'AAP');
@@ -159,3 +159,19 @@ assert.equal(run("useCases({...familyData().find(r=>r.id.includes('@'))})[0]"),'
 run("$('familySelect').value='Dynatrace';renderFamily()");
 assert.equal(run('familyData().length'),2);
 console.log('PASS: family selection, scoped baseline inheritance, direction and eligibility');
+
+run("$('familySelect').value='AAP';resetLayers();$('layerView').value='platform';renderFamily()");
+assert.equal(run('familyData().length'),0);
+run("enabledBaseline.add('H-011');renderFamily()");
+assert.equal(run('familyData().length'),8);
+assert.equal(run('planningGroups(familyData()).length'),16);
+assert(run("familyData().every(r=>r.destination==='DNS resolver')"));
+run("baselineIds.forEach(id=>enabledBaseline.add(id));$('vmRole').value='AAP PostgreSQL';renderFamily()");
+assert.equal(run('familyData().length'),24);
+assert(run("familyData().every(r=>r.confidence==='Candidate'&&!eligible(r)&&r.tenant_clearance==='Unknown')"));
+const scopedVM=new Uint8Array(await run("workbook(familyData())").arrayBuffer());
+assert(new TextDecoder().decode(scopedVM).includes('Platform · Identity'));
+if(process.env.VM_EXPORT)fs.writeFileSync(process.env.VM_EXPORT,scopedVM);
+run("$('clearLayers').onclick()");
+assert.equal(run('familyData().length'),20);
+console.log('PASS independent DNS, layer reset, VM scope and draft service labels');
