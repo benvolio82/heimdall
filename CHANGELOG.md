@@ -1,5 +1,10 @@
 # Changelog
 
+## Phone workspace (staged)
+- Default to readable port paths at phone widths and expose the port/map switch without opening product filters. Preserve full diagram access, zoom and touch scrolling.
+- Increase key tap targets, use 16px form fields on phones, and search roles, ports and purposes without changing export scope. Clear search and switch views independently.
+- Validate fresh phone loads at 320, 390 and 430px, plus existing all-family responsive regressions.
+
 ## Diagram navigation (staged)
 - Collapse and expand component groups by functional context or initiating component, and platform service category. Show visible path counts independently of firewall export scope.
 - Zoom, fit width, drag to pan, use native touch scrolling and reset diagram navigation. Select an individual path from the labelled arrow, connection list or selector. Split highlighted shared-service paths into their individual VM direction.

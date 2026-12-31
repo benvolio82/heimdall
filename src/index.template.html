@@ -82,6 +82,40 @@ header{padding:8px 16px}header h1{font-size:18px}header div small{display:none}m
 .family-rel.path-selected{background:#fff0d9;border-left-color:#b24c08}
 .family-rel .flow-port{cursor:pointer}
 @media(max-width:740px){#mapTools button{padding:7px 8px}#familyGraph{max-height:65vh}}
+#viewSwitch{display:flex;align-items:center;gap:4px;margin:6px 0}
+#viewSwitch button{flex:1;min-width:0;padding:7px 10px;font-size:13px}
+#viewSwitch button.active{background:#e3f3f0}
+#zoomControls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#mapSearch{min-width:0;max-width:100%;flex:1 1 190px;padding:7px}
+#mapTools #clearHighlight{flex:none}
+#mapTools [hidden]{display:none}
+#mapTools .map-clear{min-width:0}
+#mapSearchCount{font-size:12px;color:var(--muted)}
+@media(max-width:740px){
+ header small{font-size:11px}main{padding:6px}#workspace{padding:8px}
+ #workspace .topActions{display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+ #profileTitle{grid-column:1/-1;grid-row:1;font-size:16px!important;margin:0!important}
+ #scopeExport{grid-column:3;grid-row:2}
+ #workspace .topActions button,#viewSwitch button,#mapTools button,#mapGroups button{min-height:44px;font-size:14px}
+ #workspace #expandMap{grid-column:2;grid-row:2}
+ #workspace #toggleControls{grid-column:1;grid-row:2}
+ #controls{padding:8px;max-height:50vh}
+ #controls select,#controls button,#mapTools select,#mapSearch{min-height:44px;font-size:16px}
+ #mapTools select,#mapSearch{flex:1 1 100%;width:100%}
+ #mapTools{gap:6px;margin:6px 0}
+ #mapGroups summary{min-height:44px;display:flex;align-items:center}
+ #groupButtons{max-height:220px}
+ #groupButtons button{max-width:100%;overflow-wrap:anywhere;text-align:left}
+ #familyGraph{max-height:60dvh;touch-action:pan-x pan-y;scrollbar-gutter:auto}
+ #familyRelations{max-height:60dvh}
+ #workspace.pathsMode #familyRelations{max-height:none;overflow:visible}
+ #familyRelations .family-rel{padding:9px;gap:3px}
+ #familyRelations .family-rel button{min-height:44px;font-size:14px;text-align:center}
+ #familyRelations .flow-port{min-height:44px;border:1px solid #cae1dc;border-radius:6px;background:white}
+ #familyRelations .flow-note{font-size:12px}
+ #connectionDetail{font-size:14px}
+ #workspace.mapExpanded{padding-bottom:max(8px,env(safe-area-inset-bottom));margin:0}
+}
 </style></head><body>
 <header><div><h1>HEIMDALL</h1><small>Infrastructure dependency intelligence</small></div><small>v2 preview · deployment intelligence</small></header>
 <main><div class="bar"><div><strong id="packName">Public reference catalogue (preview)</strong><div class="muted">Generic product knowledge only. Vendor references describe conditional defaults, not approval. Export JSON to retain local changes.</div></div><div class="actions"><button id="template">CSV template</button><button id="import">Open CSV / JSON</button><button id="merge">Append submissions</button><button id="backup">Export JSON</button><button id="newPack">New empty pack</button><button class="primary" id="add">+ Connection</button><input type="file" id="file" accept=".csv,.json" hidden></div></div>
@@ -262,7 +296,7 @@ const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dyn
 const fam=e('section',undefined,'panel wide');fam.id='workspace';
 fam.innerHTML=`<div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
 <div class="mapWorkspace"><aside id="controls"><select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
-<select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view"><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
+<select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view" hidden><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
 <select id="hostType" aria-label="VM operating system"><option>RHEL</option><option>Windows</option></select>
 <div id="profileDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
 <small>All ports includes optional roles and alternative listeners. Review use cases and local settings. Functional extensions appear in this map and its Excel exports only.</small></div>
@@ -271,7 +305,7 @@ fam.innerHTML=`<div class="topActions"><button id="toggleControls" aria-controls
 <select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
 <select id="vmRole" aria-label="Inspect VM role"></select>
 <div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
-<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="mapTools" aria-label="Map navigation"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
+<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="viewSwitch" aria-label="View"><button id="pathsView">Port paths</button><button id="overviewView">Network map</button></div><div id="mapTools" aria-label="Map navigation"><div id="zoomControls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span></div><input id="mapSearch" type="search" placeholder="Find a role, port or purpose" aria-label="Find diagram paths"><button id="clearMapSearch">Clear search</button><span id="mapSearchCount" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
 <details id="mapGroups"><summary id="groupSummary">Component groups</summary><div class="actions"><button id="collapseGroups">Collapse all</button><button id="expandGroups">Expand all</button></div><div id="groupButtons"></div><small>Groups change the diagram and connection list only. Excel retains the selected product scope.</small></details>
 <div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
 `;
@@ -282,6 +316,7 @@ function showControls(on){
  $('toggleControls').textContent=on?'Hide filters':'Filters';
 }
 showControls(!window.matchMedia?.('(max-width:1050px)').matches);
+$('mapMode').value=window.matchMedia?.('(max-width:740px)').matches?'ports':'overview';
 $('toggleControls').onclick=()=>showControls($('controls').hidden);
 $('version').value='26';
 $('version').onchange=renderFamily;
@@ -623,7 +658,24 @@ function mapGroup(r){
  if(profileUse.has(r))return 'Functional · '+profileUse.get(r);
  return 'Functional · '+r.source;
 }
-function visibleMapRows(rs){return rs.filter(r=>!collapsedGroups.has(mapGroup(r)))}
+function mapTextMatch(r){
+ const q=$('mapSearch').value.trim().toLowerCase();
+ return !q||[r.source,r.destination,r.port,r.protocol,r.purpose,mapGroup(r)].join(' ').toLowerCase().includes(q);
+}
+function visibleMapRows(rs){return rs.filter(r=>!collapsedGroups.has(mapGroup(r))&&mapTextMatch(r))}
+$('mapSearch').oninput=()=>{selectedPath='';renderFamily()};
+$('clearMapSearch').onclick=()=>{$('mapSearch').value='';renderFamily()};
+function updateViewMode(){
+ const ports=$('mapMode').value==='ports';
+ $('familyGraph').hidden=ports;$('zoomControls').hidden=ports;
+ fam.classList.toggle('pathsMode',ports);
+ for(const [id,active] of [['pathsView',ports],['overviewView',!ports]]){
+  $(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active));
+ }
+}
+$('pathsView').onclick=()=>{$('mapMode').value='ports';updateViewMode()};
+$('overviewView').onclick=()=>{$('mapMode').value='overview';updateViewMode();syncMapZoom()};
+
 function syncMapZoom(svg=$('familyGraph').querySelector?.('svg')){
  if(!svg)return;
  const graph=$('familyGraph'),base=Math.max(780,Math.min(1200,graph.clientWidth||1080));
@@ -638,8 +690,9 @@ function changeZoom(next){
 }
 function selectPath(id){
  const r=latestMapRows.find(x=>x.id===id);selectedPath=r?.id||'';
- if(r)collapsedGroups.delete(mapGroup(r));
+ if(r){collapsedGroups.delete(mapGroup(r));if(!mapTextMatch(r))$('mapSearch').value=''}
  renderFamily();
+ if(r&&$('mapMode').value==='ports')$('connectionDetail').scrollIntoView?.({block:'nearest'});
  if(r&&$('mapMode').value==='overview'){
   const el=mapLabelById.get(id),graph=$('familyGraph');
   if(el?.getBoundingClientRect){
@@ -652,8 +705,10 @@ function selectPath(id){
 let mapLabelById=new Map();
 function renderMapControls(rs,k){
  const scope=k+'|'+$('version').value+'|'+hostType()+'|'+builtIn;
- if(scope!==groupScope){groupScope=scope;collapsedGroups.clear();selectedPath='';graphZoom=1;}
+ if(scope!==groupScope){groupScope=scope;collapsedGroups.clear();selectedPath='';graphZoom=1;$('mapSearch').value='';}
  latestMapRows=rs;
+ $('mapSearchCount').textContent=$('mapSearch').value.trim()?visibleMapRows(rs).length+' matching visible paths · Excel scope unchanged':'';
+ $('clearMapSearch').hidden=!$('mapSearch').value;
  if(!rs.some(r=>r.id===selectedPath))selectedPath='';
  const groups=new Map();
  for(const r of rs){const g=mapGroup(r);groups.set(g,(groups.get(g)||0)+1)}
@@ -680,7 +735,7 @@ $('expandGroups').onclick=()=>{collapsedGroups.clear();renderFamily()};
 $('zoomOut').onclick=()=>changeZoom(graphZoom/1.25);
 $('zoomIn').onclick=()=>changeZoom(graphZoom*1.25);
 $('fitMap').onclick=()=>{graphZoom=Math.max(.2,Math.min(1,($('familyGraph').clientWidth-8)/Math.max(780,Math.min(1200,$('familyGraph').clientWidth||1080))));syncMapZoom();$('familyGraph').scrollLeft=0};
-$('resetMap').onclick=()=>{selectedPath='';collapsedGroups.clear();graphZoom=1;renderFamily();$('familyGraph').scrollLeft=$('familyGraph').scrollTop=0};
+$('resetMap').onclick=()=>{selectedPath='';collapsedGroups.clear();graphZoom=1;$('mapSearch').value='';renderFamily();$('familyGraph').scrollLeft=$('familyGraph').scrollTop=0};
 let pan=null;
 const mapViewport=$('familyGraph');
 mapViewport.onpointerdown=ev=>{
@@ -812,7 +867,7 @@ function drawOverview(rs,k){
  }
  svg.setAttribute('viewBox','0 0 1080 '+(bottom+6));svg.setAttribute('width',1080);svg.setAttribute('height',bottom+6);
  svg.setAttribute('aria-label',k+' network overview with destination ports and transport');
- $('familyGraph').replaceChildren(svg);syncMapZoom(svg);$('familyGraph').hidden=$('mapMode').value!=='overview';
+ $('familyGraph').replaceChildren(svg);syncMapZoom(svg);updateViewMode();
 }
 
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();
@@ -820,7 +875,7 @@ const k=$('familySelect').value,rs=familyData(),shared=rs.filter(r=>inheritedRef
 $('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
 renderMapControls(rs,k);const visible=visibleMapRows(rs);drawOverview(visible,k);
 const list=$('familyRelations');const exportButton=button('Excel · view',()=>exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
-if(rs.length&&!visible.length)list.append(e('p','All component groups collapsed. Expand a group to see its paths.','muted'));
+if(rs.length&&!visible.length)list.append(e('p','No visible paths. Expand a group or clear the search.','muted'));
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
 else list.append(e('p','Initiator → destination port / transport → receiver. Each arrow is a separate connection.','muted'));
 function endpoint(n){
@@ -848,7 +903,7 @@ $('expandMap').onclick=()=>{
  $('expandMap').setAttribute('aria-pressed',String(expanded));fam.scrollTop=0;
 };
 window.addEventListener('keydown',ev=>{if(expanded&&ev.key==='Escape')$('expandMap').onclick()});
-$('mapMode').onchange=()=>{$('familyGraph').hidden=$('mapMode').value!=='overview'};
+$('mapMode').onchange=()=>{updateViewMode();if($('mapMode').value==='overview')syncMapZoom()};
 $('familySelect').onchange=renderFamily;$('familyScope').onchange=renderFamily;const _redraw=redraw;redraw=()=>{_redraw();renderFamily()};
 window.addEventListener('beforeunload',ev=>{if(dirty){ev.preventDefault();ev.returnValue=''}});redraw();
 /* Self-contained OOXML export: stored ZIP entries and inline strings (never formulas). */

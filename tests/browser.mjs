@@ -265,5 +265,29 @@ try{
  console.log('PASS overview port labels, non-overlapping boxes and directed connections');
  console.log('PASS JSON backup, browser pack replacement, stale baseline reset');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
+ // Fresh handset load, with filters closed and readable port paths by default.
+ for(const width of [320,390,430]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+  await call('Page.reload',{ignoreCache:true});
+  await until(()=>evaluate("$('pathsView')?.getAttribute('aria-pressed')==='true'"));
+  assert(await evaluate("$('controls').hidden&&$('familyGraph').hidden&&$('zoomControls').hidden"));
+  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
+  assert(await evaluate(`['toggleControls','expandMap','pathsView','overviewView','mapSearch','connectionSelect'].every(id=>$(id).getBoundingClientRect().height>=44)`),'touch target '+width);
+  await evaluate("$('toggleControls').click();$('familySelect').value='Dynatrace';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('toggleControls').click()");
+  assert.equal(await evaluate('familyData().length'),93);
+  await evaluate("$('mapSearch').value='Hazelcast';$('mapSearch').oninput()");
+  assert.equal(await evaluate('visibleMapRows(familyData()).length'),2);
+  assert.equal(await evaluate('planningGroups(familyData()).length'),101);
+  assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),2);
+  await evaluate("document.querySelector('.flow-port').click()");
+  assert(await evaluate("$('connectionDetail').textContent.includes('5701-5710')"));
+  await evaluate("$('overviewView').click();$('fitMap').click()");
+  assert(await evaluate("!$('familyGraph').hidden&&!$('zoomControls').hidden&&$('familyGraph').querySelector('svg').getBoundingClientRect().width<=$('familyGraph').clientWidth"));
+  await evaluate("$('pathsView').click();$('clearMapSearch').click()");
+  assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),93);
+  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
+ }
+ assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
+ console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
 }finally{if(ws)ws.close();child.kill();await sleep(300);await rm(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100})}
