@@ -1,5 +1,9 @@
 # Changelog
 
+## Connected product maps (staged)
+- Share functional component nodes across arrows for all non-AAP product families. Keep disconnected groups separate and retain port labels, direction, selection, existing AAP layout, and the grouped platform overlay. GitLab API is shown at the GitLab node only in the diagram.
+- Add conditional separate PostgreSQL, Redis and Sidekiq service paths from official GitLab documentation. Review local socket and network deployment choices before requesting rules. Catalogue unchanged.
+
 ## AAP VM planner (staged)
 - Start with a generic VM per AAP role, assign roles or replicas and keep 2.4 and 2.6 layouts separate. Review same-host paths outside the draft firewall matrix.
 - Share RHEL service profiles across VMs and versions. Copy for exceptions, save or load generic service IDs offline. Placements last until reload.
