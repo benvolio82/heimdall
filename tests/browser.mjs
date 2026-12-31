@@ -199,6 +199,49 @@ try{
    if(k==='GitLab')assert(contents.includes('H-061')&&contents.includes('H-028@GitLab Runner'));
  }
  console.log('PASS 12 additional product overlays, labelled all-path diagrams and whole-profile XLSX downloads from filtered views');
+ // Verify actual controls against the biggest profile and exact shared paths.
+ await evaluate("$('familySelect').value='Dynatrace';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('mapMode').value='overview';$('mapMode').onchange();$('mapGroups').open=true");
+ assert.equal(await evaluate('familyData().length'),93);
+ const original=await evaluate('planningGroups(familyData()).length');
+ await evaluate("$('collapseGroups').click()");
+ assert.equal(await evaluate("document.querySelectorAll('.map-port').length"),0);
+ assert.equal(await evaluate('familyData().length'),93);
+ assert.equal(await evaluate('planningGroups(familyData()).length'),original);
+ await evaluate("[...$('groupButtons').children].find(b=>b.textContent.includes('Cluster internal')).click()");
+ assert.equal(await evaluate("visibleMapRows(familyData()).length"),32);
+ await evaluate("$('expandGroups').click()");
+ await verifyOverview();
+ await evaluate("$('connectionSelect').value=familyData().find(r=>r.id==='H-011@Dynatrace ActiveGate').id;$('connectionSelect').onchange()");
+ assert(await evaluate("$('connectionDetail').textContent.includes('Dynatrace ActiveGate → DNS resolver')"));
+ assert.equal(await evaluate("document.querySelectorAll('#familyGraph .path-selected').length"),1);
+ assert.equal(await evaluate("document.querySelector('#familyGraph .label-selected').dataset.count"),'1');
+ assert(await evaluate("document.querySelectorAll('#familyGraph .path-muted').length>0"));
+ await verifyOverview();
+ await evaluate("$('clearHighlight').click();$('zoomIn').click();$('zoomIn').click()");
+ assert.equal(await evaluate('graphZoom'),1.5625);
+ assert(await evaluate("$('familyGraph').querySelector('svg').getBoundingClientRect().width>$('familyGraph').clientWidth"));
+ await evaluate("$('familyGraph').scrollTop=0;$('familyGraph').scrollLeft=0;$('familyGraph').scrollIntoView({block:'start'})");
+ const point=await evaluate("(()=>{const r=$('familyGraph').getBoundingClientRect();return {x:r.left+22,y:r.top+22}})()");
+ await call('Input.dispatchMouseEvent',{type:'mousePressed',x:point.x,y:point.y,button:'left',clickCount:1});
+ await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x-18,y:point.y-18,button:'left',buttons:1});
+ await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x-18,y:point.y-18,button:'left',clickCount:1});
+ assert(await evaluate("$('familyGraph').scrollTop>0&&$('familyGraph').scrollLeft>0"),'drag pan');
+ await evaluate("$('fitMap').click()");
+ assert(await evaluate("$('familyGraph').querySelector('svg').getBoundingClientRect().width<=$('familyGraph').clientWidth"));
+ await evaluate("$('resetMap').click()");
+ assert.equal(await evaluate('graphZoom'),1);await verifyOverview();
+ for(const width of [320,390,768,1360]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+   await evaluate("$('fitMap').click()");
+   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'navigation overflow '+width);
+   await evaluate("$('resetMap').click()");
+ }
+ await evaluate("$('familySelect').value='AAP';$('familySelect').onchange();$('version').value='26';$('version').onchange();$('familyScope').value='all';$('familyScope').onchange();$('collapseGroups').click()");
+ assert.equal(await evaluate('familyData().length'),226);
+ await evaluate("$('connectionSelect').value=familyData().find(r=>r.id==='H-054').id;$('connectionSelect').onchange()");
+ assert(await evaluate("$('connectionDetail').textContent.includes('5432')&&document.querySelectorAll('#familyGraph .path-selected').length===1"));
+ await evaluate("$('resetMap').click()");await verifyOverview();
+ console.log('PASS group collapse/expand, exact shared connection highlighting, pointer pan, zoom and fit across viewports; export scope unchanged');
  await evaluate("$('backup').click()");
  const packPath=join(tmp,'Heimdall_knowledge_pack.json');
  const pack=await until(async()=>JSON.parse(await readFile(packPath,'utf8')));
