@@ -1203,13 +1203,13 @@ const prerequisiteEvidence=[
     "architecture": "x86_64 (reference subset)",
     "role": "Installation host",
     "name": "vim",
-    "kind": "optional utility",
+    "kind": "optional capability",
     "phase": "troubleshooting",
     "requirement": "optional",
-    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "detail": "Vendor names vim as an optional troubleshooting install target; exact RPM provider not established by that command. RHEL 9 distinguishes vim-minimal and vim-enhanced. Resolve against the matching repository.",
     "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
     "section": "Procedure step 7",
-    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/considerations_in_adopting_rhel_9/assembly_infrastructure-services_considerations-in-adopting-rhel-9",
     "checked": "2027-01-01",
     "confidence": "Official documentation supports scoped requirement",
     "baseline": "Unknown — compare exact local image and repository snapshot",
@@ -1314,6 +1314,46 @@ const prerequisiteEvidence=[
     "confidence": "Official documentation supports scoped requirement",
     "baseline": "Unknown — compare exact local image and repository snapshot",
     "variant": "Containerized RHEL installation; customer-provided external PostgreSQL"
+  },
+  {
+    "id": "AAP26-transitive-repo",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Disconnected installation host",
+    "name": "BaseOS / AppStream RPM dependencies",
+    "kind": "transitive dependency set",
+    "phase": "installation",
+    "requirement": "conditional",
+    "detail": "The disconnected container setup bundle excludes BaseOS/AppStream RPM prerequisites; the host package manager resolves them. Exact closure requires matching repository metadata and image baseline; no individual RPM inferred.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-assembly_aap_containerized_disconnected_installation",
+    "section": "Obtain and configure RPM source dependencies",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL disconnected installation"
+  },
+  {
+    "id": "AAP26-podman-runtime",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "RHEL container hosts",
+    "name": "Podman",
+    "kind": "runtime capability",
+    "phase": "operation",
+    "requirement": "required",
+    "detail": "Podman is the documented container runtime; manual installation, precise RPM release and baseline presence are not established here.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/troubleshoot-assembly_appendix_troubleshoot_containerized_aap",
+    "section": "Understand the architecture of your containerized deployment",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
   }
 ];
 const prerequisiteBaselineRefs=[
@@ -1322,7 +1362,7 @@ const prerequisiteBaselineRefs=[
 ];
 function prerequisiteMatches(picks,v,query,mode='auto'){
  const q=swNormal(query);
- return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q&&(mode!=='rpm'||!['runtime capability','bundled runtime'].includes(d.kind))||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&d.version===v));
+ return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q&&(mode!=='rpm'||!['runtime capability','bundled runtime','optional capability','transitive dependency set'].includes(d.kind))||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&d.version===v));
 }
 function prerequisiteCoverage(){
  return products.map(k=>({product:k,status:k==='AAP'?'Partial scoped prerequisite evidence':k==='Tenable'?'Unverified: historical Nessus 10.8 installation reference requires archived-source recheck':'Pending source audit'}));
