@@ -902,7 +902,7 @@
   {
     "id": "H-061",
     "source": "GitLab Runner",
-    "destination": "GitLab server",
+    "destination": "GitLab",
     "port": "443",
     "protocol": "TCP",
     "purpose": "Retrieve CI/CD jobs and report results",
