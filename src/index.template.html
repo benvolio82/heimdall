@@ -371,7 +371,7 @@ const layers=[
 // Host assumptions are for draft planning. Deliberately exclude clients, API
 // aliases, external targets and agent processes from the VM role list.
 const deployments={
- GitLab:['GitLab','GitLab Runner','GitLab Gitaly'],
+ GitLab:['GitLab','GitLab Runner','GitLab Gitaly','GitLab PostgreSQL','GitLab Redis','GitLab Sidekiq'],
  'Carbon Black':['Carbon Black EDR primary','Carbon Black EDR minion','Carbon Black Event Forwarder'],
  Dynatrace:['Dynatrace ActiveGate','Dynatrace Managed cluster'],
  ServiceNow:['ServiceNow MID Server'],
@@ -498,6 +498,14 @@ function functionalExtensions(k,version){
  if(k==='GitLab'){
   for(const p of [8075,9999])route('GitLab','GitLab Gitaly',p,'Remote Gitaly only · '+(p===9999?'TLS listener':'non-TLS only if approved'),'Repository storage','https://docs.gitlab.com/administration/package_information/defaults/');
   route('GitLab Runner','GitLab container registry',443,'Alternative HTTPS registry endpoint for local executor','Container images','https://docs.gitlab.com/administration/package_information/defaults/');
+  const external='https://docs.gitlab.com/administration/sidekiq/';
+  const defaults='https://docs.gitlab.com/administration/package_information/defaults/';
+  route('GitLab','GitLab PostgreSQL',5432,'Only if a separate TCP database is configured','Distributed GitLab',defaults);
+  route('GitLab','GitLab Redis',6379,'Only if a separate TCP Redis service is configured','Distributed GitLab',defaults);
+  route('GitLab Sidekiq','GitLab PostgreSQL',5432,'External Sidekiq database connection only','Distributed GitLab',external);
+  route('GitLab Sidekiq','GitLab Redis',6379,'External Sidekiq queue and cache connection only','Distributed GitLab',external);
+  route('GitLab Sidekiq','GitLab Gitaly',8075,'External Sidekiq to configured non-TLS Gitaly listener only','Distributed GitLab',external);
+
  }
  if(k==='Carbon Black')route('Carbon Black Event Forwarder','Carbon Black EDR primary',5004,'External event forwarder only · confirm configured RabbitMQ listener','Event forwarding','https://knowledge.broadcom.com/external/article/285717');
  if(k==='ServiceNow'){
@@ -1139,6 +1147,51 @@ function drawOverview(rs,k){
    bottom+=6;
   }
  }
+ // Share each functional endpoint across its connections. Place weakly connected
+ // groups independently, with a port for every incident edge and orthogonal tracks.
+ const connected=explorer==='single'&&k!=='AAP'&&!fixed&&functional.length>0;
+ if(connected){
+  svg.setAttribute('data-layout','shared-components');
+  const endpoint=n=>k==='GitLab'&&n==='GitLab API'?'GitLab':n;
+  const adjacency=new Map(),items=functional.map(r=>({r,a:endpoint(r.source),b:endpoint(r.destination)}));
+  for(const item of items)for(const [a,b] of [[item.a,item.b],[item.b,item.a]]){
+   if(!adjacency.has(a))adjacency.set(a,new Set());
+   adjacency.get(a).add(b);
+  }
+  const remaining=new Set(adjacency.keys());
+  while(remaining.size){
+   const seed=[...remaining].sort((a,b)=>adjacency.get(b).size-adjacency.get(a).size||a.localeCompare(b))[0];
+   const names=[seed];remaining.delete(seed);
+   for(let j=0;j<names.length;j++)for(const n of adjacency.get(names[j]))if(remaining.delete(n))names.push(n);
+   const links=items.filter(x=>names.includes(x.a));
+   const sides=new Map([[seed,0]]);
+   const load=[0,0];
+   for(const n of names){
+    const neighbours=[...adjacency.get(n)].filter(x=>sides.has(x)&&x!==n);
+    if(!sides.has(n)){
+     const score=neighbours.reduce((sum,x)=>sum+(sides.get(x)===0?1:-1),0);
+     sides.set(n,score>0?1:score<0?0:load[0]<=load[1]?0:1);
+    }
+    load[sides.get(n)]++;
+   }
+   const positions=new Map(),ys=[bottom+16,bottom+16];
+   for(const n of names){
+    const incident=links.flatMap(x=>[...(x.a===n?[{item:x,key:'sy'}]:[]),...(x.b===n?[{item:x,key:'dy'}]:[])]);
+    const side=sides.get(n),h=Math.max(48,incident.length*25+20),top=ys[side],x=side?922:158;
+    node(n,x,top+h/2,280,h);
+    positions.set(n,{side,x});
+    incident.forEach(({item,key},j)=>item[key]=top+22+j*25);
+    ys[side]+=h+22;
+   }
+   links.forEach((item,j)=>{
+    const a=positions.get(item.a),b=positions.get(item.b);
+    const sx=a.side?782:298,dx=b.side?782:298,track=480+120*(j+1)/(links.length+1);
+    const {sy,dy}=item;
+    edge([item.r],'M'+sx+' '+sy+' H'+track+' V'+dy+' H'+dx,a.side?676:404,sy,a.side?1:0);
+   });
+   bottom=Math.max(...ys)+12;
+  }
+ }
  if(fixed){
   const byId=n=>core.find(r=>id(r)===n);
   node(byId(62).source,115,45,210);
@@ -1151,13 +1204,13 @@ function drawOverview(rs,k){
   node(byId(32).destination,500,595);
   for(const r of core)edge([r],...routes[id(r)]);
   bottom=632;
- }else if(!direct.length&&!extras.length&&core.length===2 && new Set(core.flatMap(r=>[r.source,r.destination])).size===3 &&
+ }else if(!connected&&!direct.length&&!extras.length&&core.length===2 && new Set(core.flatMap(r=>[r.source,r.destination])).size===3 &&
            (core[0].destination===core[1].source||core[1].destination===core[0].source)){
   const [a,b]=core[0].destination===core[1].source?core:[core[1],core[0]];
   node(a.source,130,55,240);node(a.destination,540,55,240);node(b.destination,950,55,240);
   edge([a],'M250 55 H420',335,55);edge([b],'M660 55 H830',745,55);bottom=105;
  }
- if(bottom===10||extras.length||direct.length){
+ if(!connected&&(bottom===10||extras.length||direct.length)){
   // Custom packs and other families get a dedicated track per relationship.
   const sources=new Map();
   for(const r of (fixed?extras:functional)){if(!sources.has(r.source))sources.set(r.source,[]);sources.get(r.source).push(r)}
@@ -1192,7 +1245,7 @@ function drawOverview(rs,k){
   }
  }
  for(const {name,x,y,w,h,group} of nodes){
-  add('rect',{class:'map-node',x:x-w/2,y:y-h/2,width:w,height:h,rx:8,fill:name===focus?'#bde8df':'#eef5f6',stroke:'#9db4b7'});
+  add('rect',{class:'map-node','data-component':name,x:x-w/2,y:y-h/2,width:w,height:h,rx:8,fill:name===focus?'#bde8df':'#eef5f6',stroke:'#9db4b7'});
   const t=add('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#20323c'},name);
   if(name.length*8>w-18){t.setAttribute('textLength',w-18);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
   if(group)continue;
@@ -1215,9 +1268,9 @@ function drawOverview(rs,k){
 
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();renderExplorer();
 const multi=explorer!=='single',k=multi?'selected':familyKey(),rs=explorer==='vm'?vmRows($('version').value):multi?planRows():familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
-$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
+$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · paths are conditional where configured. Keep private data offline.';
 renderMapControls(rs,multi?explorer+'|'+$('fromProduct').value+'|'+$('toProduct').value+'|'+$('direction').value:k);
-if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);const visible=visibleMapRows(rs);drawOverview(visible,k);
+if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);else if(k!=='AAP')$('familySummary').textContent+=' Shared component map · platform service paths grouped separately.';const visible=visibleMapRows(rs);drawOverview(visible,k);
 const list=$('familyRelations');const exportButton=button(multi?'Excel · plan':'Excel · view',()=>multi?exportDraft(rs,explorer==='vm'?'Heimdall_AAP_'+$('version').value+'_VM_Draft.xlsx':'Heimdall_Architecture_Draft.xlsx'):exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
 if(rs.length&&!visible.length)list.append(e('p','No visible paths. Expand a group or clear the search.','muted'));
 if(!rs.length&&multi)return;

@@ -199,7 +199,7 @@ for(const key of ['rpm','container','both']){
  console.log(key,run('planningGroups('+key+').length'),'draft matrix rows');
 }
 
-const expectedFlows={'Dynatrace':45,'Nutanix':12,'OpenShift':13,'Tenable':14,'GitLab':3,'Carbon Black':1,'ServiceNow':3,'Splunk':3,'WSUS':2,'SEPM':2,'SolarWinds':3,'NetBackup':3};
+const expectedFlows={'Dynatrace':45,'Nutanix':12,'OpenShift':13,'Tenable':14,'GitLab':8,'Carbon Black':1,'ServiceNow':3,'Splunk':3,'WSUS':2,'SEPM':2,'SolarWinds':3,'NetBackup':3};
 for(const k of run('Object.keys(deployments)')){
  run("$('familySelect').value="+JSON.stringify(k)+";$('familyScope').value='all';renderFamily()");
  assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length"),k);
@@ -224,7 +224,10 @@ for(const k of run('Object.keys(deployments)')){
 }
 run("$('familySelect').value='GitLab';$('familyScope').value='all';renderFamily()");
 assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='GitLab'&&r.port==='443')"));
-assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===3"));
+assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===6"));
+for(const [source,dest,port] of [['GitLab','GitLab PostgreSQL','5432'],['GitLab','GitLab Redis','6379'],['GitLab Sidekiq','GitLab PostgreSQL','5432'],['GitLab Sidekiq','GitLab Redis','6379'],['GitLab Sidekiq','GitLab Gitaly','8075']]){
+ assert(run(`familyData().some(r=>r.source===${JSON.stringify(source)}&&r.destination===${JSON.stringify(dest)}&&r.port===${JSON.stringify(port)}&&r.requirement==='Conditional'&&!eligible(r))`));
+}
 assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='RHEL Apache-backed repository')"));
 run("$('familySelect').value='Carbon Black';renderFamily()");
 assert(run("familyData().some(r=>r.source.endsWith('minion')&&r.destination.endsWith('primary')&&r.port==='5002')"));

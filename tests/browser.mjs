@@ -182,6 +182,18 @@ try{
      })`),name+' path overlap at '+width);
    }
  }
+ // Functional diagrams must share a single node for each component.
+ for(const k of await evaluate('Object.keys(deployments)')){
+   await evaluate(`$('familySelect').value=${JSON.stringify(k)};$('familySelect').onchange();$('familyScope').value='product';$('familyScope').onchange();$('overviewView').click();`);
+   await verifyOverview();
+   assert(await evaluate(`(()=>{
+     const nodes=[...$('familyGraph').querySelectorAll('.map-node')].map(n=>n.dataset.component);
+     const canonical=n=>familyKey()==='GitLab'&&n==='GitLab API'?'GitLab':n;
+     const roles=[...new Set(familyData().flatMap(r=>[canonical(r.source),canonical(r.destination)]))];
+     return nodes.length===roles.length&&nodes.every(n=>roles.includes(n))&&new Set(nodes).size===nodes.length;
+    })()`),k+' shared functional components');
+ }
+ console.log('PASS shared component topology for all 12 non-AAP product families');
  console.log('PASS 13 families at 320, 390, 768 and 1360 px, 213 AAP paths including alternatives, draft gates');
  // Exercise each whole-product map with real control events and saved files.
  for(const k of await evaluate('Object.keys(deployments)')){
