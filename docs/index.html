@@ -135,6 +135,7 @@ header{padding:8px 16px}header h1{font-size:18px}header div small{display:none}m
 #routeStrip details{width:100%;max-height:220px;overflow:auto}
 #routeStrip button{overflow-wrap:anywhere;max-width:100%}
 @media(max-width:740px){#exploreModes button{flex:1 0 45%}}
+#sepmProfile{border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:10px;margin:6px 0;min-width:0}.dbProfileTitle{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}.dbProfileChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:6px;margin:7px 0}.dbProfileChoices button{min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:12px}.dbProfileChoices button[aria-pressed=true]{background:#096861;color:white;outline:2px solid #2994b0;outline-offset:-2px}.dbPlacementSummary{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px;border:1px dashed #78909c;border-radius:6px;overflow-wrap:anywhere}.dbPlacementSummary strong{font-size:13px}.dbPlacementSummary small{margin:0}.dbPlacementSummary .dbNode{border:1px solid #78909c;border-radius:5px;padding:5px 7px;font-weight:600;font-size:12px}#sepmProfile p{margin:5px 0;font-size:12px}
 #softwarePanel{padding:12px;min-width:0} .softwareSearch{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.softwareSearch label{flex:1;min-width:180px}.softwareSearch select{width:100%;max-width:100%} #viewSwitch button{overflow-wrap:anywhere} .variantGroup input[type=checkbox]{flex:none} #softwarePanel button{min-height:44px}.softwareCard{border:1px solid #81919b66;border-radius:9px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.softwareCard strong{display:block}.softwareCard p{margin:5px 0}.softwareEdge{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.softwareEdge span{padding:6px;border:1px solid #81919b66;border-radius:5px}.softwareEdge small{color:inherit}.variantGroup{margin:8px 0;border:1px solid #81919b66;border-radius:8px;padding:8px;min-width:0}.variantGroup label{display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}.variantGroup select{width:100%}
 </style></head><body>
 <header><div><h1>HEIMDALL</h1><small>Infrastructure dependency intelligence</small></div><small>v2 preview · deployment intelligence</small></header>
@@ -173,6 +174,8 @@ records=dataset(example);
 // Presentation aliases only. Keep canonical role keys, rule IDs and imported pack values intact.
 function roleLabel(n){
  return n==='NetBackup'||n.startsWith('NetBackup ')?'Veritas '+(n==='NetBackup client'?'NetBackup Client (Agent)':n)
+ :n==='SEPM SQL Server'?'Microsoft SQL Server (SEPM)'
+ :n==='Peer SEPM SQL Server'?'Microsoft SQL Server (replication site)'
  :n==='Peer SEPM'?'SEPM Replication Partner (optional)'
  :n==='Peer NetBackup media server'?'Peer Veritas NetBackup media server'
  :n==='Carbon Black EDR sensor'?'Carbon Black EDR Sensor (Agent)'
@@ -375,7 +378,7 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
 <select id="vmRole" aria-label="Inspect VM role"></select>
 <div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
-<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="routeStrip"></div><div id="viewSwitch" aria-label="View"><button id="pathsView">Port paths</button><button id="overviewView">Network map</button><button id="softwareView">Software dependencies</button></div><div id="mapTools" aria-label="Map navigation"><div id="zoomControls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span></div><input id="mapSearch" type="search" placeholder="Find a role, port or purpose" aria-label="Find diagram paths"><button id="clearMapSearch">Clear search</button><span id="mapSearchCount" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
+<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><section id="sepmProfile" hidden aria-label="SEPM database architecture"></section><div id="routeStrip"></div><div id="viewSwitch" aria-label="View"><button id="pathsView">Port paths</button><button id="overviewView">Network map</button><button id="softwareView">Software dependencies</button></div><div id="mapTools" aria-label="Map navigation"><div id="zoomControls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span></div><input id="mapSearch" type="search" placeholder="Find a role, port or purpose" aria-label="Find diagram paths"><button id="clearMapSearch">Clear search</button><span id="mapSearchCount" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
 <details id="mapGroups"><summary id="groupSummary">Component groups</summary><div class="actions"><button id="collapseGroups">Collapse all</button><button id="expandGroups">Expand all</button></div><div id="groupButtons"></div><small>Groups change the diagram and connection list only. Excel retains the selected product scope.</small></details>
 <section id="softwarePanel" hidden aria-label="Software dependency overlay"><div class="softwareSearch"><label>Dependency or product<select id="softwareFind" aria-label="Find dependent products"></select></label><button id="softwareReset">Selected product scope</button></div><div id="softwareList"></div></section><div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
 `;
@@ -421,7 +424,7 @@ const windowsLayers=[
 const ownServices={'Carbon Black':[3,13],SEPM:[4,5,14,15],WSUS:[26,27],Tenable:[6,16],
  Splunk:[7,8,17,18],SolarWinds:[9,10,19,20],Dynatrace:[130],NetBackup:[134,135,136,137],OpenShift:[12]};
 const foundationRoles={'Microsoft IIS':['Microsoft IIS'],'Microsoft CA':['Microsoft CA Issuing CA','CA Web Enrollment','CA Online Responder','CA CRL Distribution Point'],CyberArk:['CyberArk PVWA','CyberArk CPM','CyberArk PSM','CyberArk CCP'],'Keycloak / SSO':['Keycloak server','Keycloak peer'],'Microsoft SQL Server':['Microsoft SQL Server'],'Active Directory':['Active Directory domain controller'],DNS:['DNS resolver']};
-const additionalRoles={WSUS:['WSUS','WSUS SQL Server'],SEPM:['SEPM secondary','SEPM SQL Server'],SolarWinds:['Microsoft SQL Server']};
+const additionalRoles={WSUS:['WSUS','WSUS SQL Server'],SEPM:['SEPM secondary','SEPM SQL Server','Peer SEPM SQL Server'],SolarWinds:['Microsoft SQL Server']};
 const familyKey=()=>$('familySelect').value;
 
 function hostType(k=familyKey()){
@@ -668,7 +671,7 @@ const variantOptions={
  Nutanix:[['dr','Disaster recovery / remote replication',/Disaster recovery|DR only/],['calm','Self Service / Calm provisioning',/Nutanix Calm/],['objects','Objects',/Nutanix Objects/],['ldap','Direct LDAPS',/AD LDAPS/]],
  WSUS:[['upstream','Synchronise with upstream WSUS',/Upstream WSUS/]],
  SolarWinds:[['extra','Additional polling engine',/SolarWinds additional polling engine/],['browser','SQL Browser discovery',/SQL Server Browser/]],
- SEPM:[['ha','Second manager sharing external SQL',/SEPM secondary/],['replication','Replication partner site (separate database)',/Peer SEPM/]],
+ SEPM:[['ha','Second manager sharing external SQL',/SEPM secondary/],['replication','Replication partner site (separate database)',/Peer SEPM/],['peer-sql','Replication site uses its own external MS SQL',/a^/]],
  OpenShift:[['provision','Machine provisioning paths',/22623/],['http','HTTP ingress alternative',/HTTP only where enabled/],['health','Ingress health checks',/1936/]],
  NetBackup:[['media','Separate media server',/NetBackup media server/],['peer','Additional media server coordination',/Peer NetBackup media server/]],
  CyberArk:[['dr','Disaster recovery Vault',/a^/],['ccp','Central Credential Provider',/a^/],['html5','HTML5 Gateway',/a^/],['pta','Privileged Threat Analytics (review release)',/a^/],['ldap','Vault LDAPS integration',/a^/]],
@@ -681,6 +684,7 @@ const optionsByFamily=new Map(),dbByFamily=new Map();
 function choiceSet(k){if(!optionsByFamily.has(k))optionsByFamily.set(k,new Set());return optionsByFamily.get(k)}
 function feature(k,id){return choiceSet(k).has(id)}
 function dbPlacement(k){return dbByFamily.get(k)||'local'}
+const sepmSqlPlacementRef='https://knowledge.broadcom.com/external/article/178612',sepmExpressRef='https://knowledge.broadcom.com/external/article/214196',sepmLocalPortRef='https://knowledge.broadcom.com/external/article/222073';
 const sqlRef='https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/configure-a-windows-firewall-for-database-engine-access?view=sql-server-ver17',
  wsusRef='https://learn.microsoft.com/en-us/windows-server/administration/windows-server-update-services/plan/plan-your-wsus-deployment',
  sepRef='https://knowledge.broadcom.com/external/article/240358',
@@ -701,7 +705,8 @@ function variantRows(k){
  }
  if(k==='WSUS'&&dbPlacement(k)==='external')add('WSUS','WSUS SQL Server',1433,'Remote SQL default static listener; verify WSUS database host',sqlRef);
  if(k==='SEPM'&&dbPlacement(k)==='external'){
-  add('SEPM','SEPM SQL Server',1433,'External SQL default static listener',sqlRef);
+  add('SEPM','SEPM SQL Server',1433,'External Microsoft SQL Server default static listener; confirm configured SQL instance',sqlRef);
+  if(feature(k,'replication')&&feature(k,'peer-sql'))add('Peer SEPM','Peer SEPM SQL Server',1433,'Separate replication-site SQL database; confirm configured static listener',sqlRef);
   if(feature(k,'ha')){
    add('SEPM secondary','SEPM SQL Server',1433,'Second manager sharing the same external SQL database','https://knowledge.broadcom.com/external/article/151394/prerequisites-for-installing-failover-se.html');
    for(const id of ['H-004','H-005','H-014','H-015']){
@@ -788,8 +793,8 @@ function variantRows(k){
  return result;
 }
 function variantLabel(k){
- const db=k==='WSUS'?(dbPlacement(k)==='external'?'External MS SQL':dbPlacement(k)==='local-sql'?'Local MS SQL':'Local WID'):k==='SEPM'?(dbPlacement(k)==='external'?'External MS SQL':'Bundled SQL Express'):k==='Keycloak / SSO'?({'postgres':'Separate PostgreSQL','mssql':'Separate MS SQL','local':'Database unselected / co-located · review'}[dbPlacement(k)]):'';
- return [db,...(variantOptions[k]||[]).filter(([id])=>feature(k,id)&&!(k==='SEPM'&&id==='ha'&&dbPlacement(k)!=='external')).map(([,label])=>label)].filter(Boolean).join(' / ')||'Core reference';
+ const db=k==='WSUS'?(dbPlacement(k)==='external'?'External MS SQL':dbPlacement(k)==='local-sql'?'Local MS SQL':'Local WID'):k==='SEPM'?(dbPlacement(k)==='external'?'External MS SQL':dbPlacement(k)==='local-sql'?'Local Microsoft SQL Server':'Bundled SQL Express'):k==='Keycloak / SSO'?({'postgres':'Separate PostgreSQL','mssql':'Separate MS SQL','local':'Database unselected / co-located · review'}[dbPlacement(k)]):'';
+ return [db,...(variantOptions[k]||[]).filter(([id])=>feature(k,id)&&!(k==='SEPM'&&((id==='ha'&&dbPlacement(k)!=='external')||(id==='peer-sql'&&(dbPlacement(k)!=='external'||!feature(k,'replication')))))).map(([,label])=>label)].filter(Boolean).join(' / ')||'Core reference';
 }
 function renderVariantControls(){
  const box=$('variantPanel');box.replaceChildren();
@@ -803,14 +808,15 @@ function renderVariantControls(){
   group.append(e('summary',(explorer==='plan'?roleLabel(k)+' · ':'')+'Deployment options'));
   if(db){
    const label=e('label','Database placement'),sel=e('select');sel.setAttribute('aria-label',k+' database placement');sel.id=k==='Keycloak / SSO'?'keycloakDB':k.toLowerCase()+'DB';
-   for(const [value,caption] of (k==='Keycloak / SSO'?[['local','Database not selected / co-located · review'],['postgres','Separate PostgreSQL'],['mssql','Separate Microsoft SQL Server']]:[['local',k==='WSUS'?'Local Windows Internal Database (WID)':'Bundled SQL Express (14.3 RU1+)'],...(k==='WSUS'?[['local-sql','Local Microsoft SQL Server (no inter-VM DB rule)']]:[]),['external','External Microsoft SQL Server']])){const o=e('option',caption);o.value=value;sel.append(o)}
-   sel.value=dbPlacement(k);sel.onchange=()=>{dbByFamily.set(k,sel.value);if(sel.value==='local')choiceSet(k).delete('ha');renderFamily()};label.append(sel);group.append(label);
+   for(const [value,caption] of (k==='Keycloak / SSO'?[['local','Database not selected / co-located · review'],['postgres','Separate PostgreSQL'],['mssql','Separate Microsoft SQL Server']]:[['local',k==='WSUS'?'Local Windows Internal Database (WID)':'Bundled SQL Express (14.3 RU1+)'],...(['WSUS','SEPM'].includes(k)?[['local-sql','Local Microsoft SQL Server (no inter-VM DB rule)']]:[]),['external','External Microsoft SQL Server']])){const o=e('option',caption);o.value=value;sel.append(o)}
+   sel.value=dbPlacement(k);sel.onchange=()=>{dbByFamily.set(k,sel.value);if(sel.value!=='external'){choiceSet(k).delete('ha');choiceSet(k).delete('peer-sql')}renderFamily()};label.append(sel);group.append(label);
   }
   for(const [key,label] of opts){
-   const l=e('label'),cb=e('input');cb.type='checkbox';cb.checked=feature(k,key);cb.disabled=(k==='SEPM'&&key==='ha'&&dbPlacement(k)!=='external')||(k==='Keycloak / SSO'&&key==='edge'&&!feature(k,'proxy'))||(k==='Microsoft CA'&&key==='remoteweb'&&!feature(k,'web'));cb.setAttribute('data-variant',k+'-'+key);
-   cb.onchange=()=>{cb.checked?choiceSet(k).add(key):choiceSet(k).delete(key);if(k==='Keycloak / SSO'&&!feature(k,'proxy'))choiceSet(k).delete('edge');if(k==='Microsoft CA'&&!feature(k,'web'))choiceSet(k).delete('remoteweb');renderFamily()};l.append(cb,e('span',label));group.append(l);
+   const l=e('label'),cb=e('input');cb.type='checkbox';cb.checked=feature(k,key);cb.disabled=(k==='SEPM'&&((key==='ha'&&dbPlacement(k)!=='external')||(key==='peer-sql'&&(dbPlacement(k)!=='external'||!feature(k,'replication')))))||(k==='Keycloak / SSO'&&key==='edge'&&!feature(k,'proxy'))||(k==='Microsoft CA'&&key==='remoteweb'&&!feature(k,'web'));cb.setAttribute('data-variant',k+'-'+key);
+   cb.onchange=()=>{cb.checked?choiceSet(k).add(key):choiceSet(k).delete(key);if(k==='SEPM'&&!feature(k,'replication'))choiceSet(k).delete('peer-sql');if(k==='Keycloak / SSO'&&!feature(k,'proxy'))choiceSet(k).delete('edge');if(k==='Microsoft CA'&&!feature(k,'web'))choiceSet(k).delete('remoteweb');renderFamily()};l.append(cb,e('span',label));group.append(l);
   }
   const clear=button('Clear optional roles',()=>{choiceSet(k).clear();renderFamily()});group.append(clear,e('small','Only enabled options enter the product and architecture firewall drafts. Listener alternatives still require local review.'));
+  if(k==='SEPM')group.append(e('small','Use the database architecture selector above the map to compare bundled, co-located and external SQL. A second manager sharing a database is not the same as site replication. Database HA internals require separate review.'));
   if(k==='CyberArk')group.append(e('small','Vault, DR Vault, PTA and HTML5 Gateway are excluded from generic VM agent baselines; validate vendor hardening and deployment-specific service paths. Target connector paths and PTA event ingestion are not yet mapped.'));
   if(k==='Keycloak / SSO')group.append(e('small','Select the supported database actually used. A co-located or unknown DB is not an endorsement of a development database. Database host service baseline is reviewed separately.'));
   if(k==='Microsoft CA')group.append(e('small','Offline Root CA has no inferred network paths or agent baseline. Select only the actual online publishing and enrollment roles.'));
@@ -851,8 +857,10 @@ swAdd('WSUS','WSUS','Windows Internal Database (WID)','Local database','Selected
 swAdd('WSUS','WSUS','Microsoft SQL Server','Local database','Local SQL Server alternative; no inter-VM SQL path',wsusRef,'local-sql-db');
 swAdd('WSUS','WSUS','Microsoft SQL Server','External database','Selected external SQL database; confirm supported version and port',wsusRef,'external-db');
 swAdd('SEPM','SEPM','Apache Tomcat','Bundled component','Verify vendor-supplied Tomcat release; do not patch independently','https://knowledge.broadcom.com/external/article/230597');
-swAdd('SEPM','SEPM','Microsoft SQL Server','Bundled database','SQL Express in 14.3 RU1+; no inter-VM SQL path',sepRef,'local-db');
-swAdd('SEPM','SEPM','Microsoft SQL Server','External database','Remote database when configured; confirm SQL instance', 'https://knowledge.broadcom.com/external/article/151487','external-db');
+swAdd('SEPM','SEPM','Microsoft SQL Server','Bundled database','SQL Express in 14.3 RU1+; installed on the same SEPM host. TCP 2638 local default; no inter-VM SQL path. Confirm installed SQL build and configured listener.',sepmLocalPortRef,'local-db');
+swAdd('SEPM','SEPM','Microsoft SQL Server','Local database','Separately installed supported Microsoft SQL Server on the same SEPM host. No inter-VM SQL path; check configured local instance and installed SQL build.',sepmSqlPlacementRef,'local-sql-db');
+swAdd('SEPM','SEPM','Microsoft SQL Server','External database','Separate SQL Server host; default static TCP 1433 if configured. Confirm SQL edition, build and listener.',sepmSqlPlacementRef,'external-db');
+swAdd('SEPM','Peer SEPM','Microsoft SQL Server','External replication site database','Separate SQL Server host for a separate replication site; default static TCP 1433 if configured. Do not infer SQL-level replication.',sepmSqlPlacementRef,'peer-sql');
 swAdd('SEPM','SEPM secondary','Microsoft ODBC Driver for SQL Server','Runtime','Only for external SQL failover profile; check supported driver release','https://knowledge.broadcom.com/external/article/151394/prerequisites-for-installing-failover-se.html','ha');
 swAdd('SolarWinds','SolarWinds Platform web role','Microsoft IIS','Web role','Check exact deployed web server role and platform version','https://documentation.solarwinds.com/en/success_center/orionplatform/content/orion_platform_scalability_engine_guidelines.htm');
 swAdd('SolarWinds','SolarWinds Platform','.NET Framework','Runtime','Platform 2024.4 reference; confirm version',solarRef);
@@ -875,7 +883,7 @@ swAdd('Keycloak / SSO','Keycloak','PostgreSQL','Supported database option','Supp
 swAdd('DNS','Windows DNS Server','Windows Server','Host OS','Microsoft DNS role only; other DNS implementations exist','https://learn.microsoft.com/en-us/windows-server/networking/dns/dns-top');
 function softwareDependencies(products,v=$('version').value,reverse=''){
  return sw.filter(d=>(reverse?d.component===reverse||d.product===reverse:products.includes(d.product))&&(!d.version||d.version===v))
- .map(d=>({...d,condition:((d.option==='mssql-db'?dbPlacement(d.product)==='mssql':d.option==='postgres-db'?dbPlacement(d.product)==='postgres':d.option==='local-db'?dbPlacement(d.product)==='local':d.option==='external-db'?dbPlacement(d.product)==='external':d.option==='local-sql-db'?dbPlacement(d.product)==='local-sql':!d.option||feature(d.product,d.option))?'Applicable reference · ':'Alternative not selected · ')+d.condition}));
+ .map(d=>({...d,condition:((d.option==='mssql-db'?dbPlacement(d.product)==='mssql':d.option==='postgres-db'?dbPlacement(d.product)==='postgres':d.option==='local-db'?dbPlacement(d.product)==='local':d.option==='external-db'?dbPlacement(d.product)==='external':d.option==='local-sql-db'?dbPlacement(d.product)==='local-sql':d.option==='peer-sql'?dbPlacement(d.product)==='external'&&feature(d.product,'replication')&&feature(d.product,'peer-sql'):!d.option||feature(d.product,d.option))?'Applicable reference · ':'Alternative not selected · ')+d.condition}));
 }
 function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm'?['AAP']:explorer==='pair'?[$('fromProduct').value,$('toProduct').value]:[...planProducts]}
 function renderSoftware(){
@@ -1217,6 +1225,29 @@ function vmSummary(rs){
  box.append(e('small','Draft only · verify supported placement, alternatives, replicas and installed agents. All matching VM pairs are candidates. Integrations are separate.'));
 }
 
+function renderSEPMProfile(){
+ const panel=$('sepmProfile');panel.replaceChildren();
+ const visible=builtIn&&((explorer==='single'&&familyKey()==='SEPM')||(explorer==='plan'&&planProducts.has('SEPM')));
+ panel.hidden=!visible;if(!visible)return;
+ const mode=dbPlacement('SEPM'),ha=mode==='external'&&feature('SEPM','ha'),replica=mode==='external'&&feature('SEPM','replication')&&feature('SEPM','peer-sql');
+ const title=e('div',undefined,'dbProfileTitle');
+ title.append(e('strong','SEPM database architecture'),e('small','Reference presets · choose actual placement (resets SEPM options)'));panel.append(title);
+ const options=e('div',undefined,'dbProfileChoices');
+ const profiles=[['local',false,false,'Bundled SQL Express'],['local-sql',false,false,'Local MS SQL Server'],['external',false,false,'External MS SQL Server'],['external',true,false,'2 SEPMs + shared MS SQL'],['external',false,true,'2 sites + separate MS SQL']];
+ for(const [placement,peer,sites,label] of profiles){
+  const b=button(label,()=>{dbByFamily.set('SEPM',placement);const choices=choiceSet('SEPM');choices.clear();if(peer)choices.add('ha');if(sites){choices.add('replication');choices.add('peer-sql')}selectedPath='';renderFamily()});
+  b.setAttribute('aria-pressed',String(mode===placement&&ha===peer&&replica===sites&&feature('SEPM','replication')===sites));b.setAttribute('data-sepm-profile',placement+(peer?'-ha':sites?'-sites':''));options.append(b);
+ }
+ panel.append(options);
+ const diagram=e('div',undefined,'dbPlacementSummary');
+ diagram.append(e('span',ha?'SEPM + second manager':'SEPM','dbNode'),e('span',mode==='external'?'→ TCP 1433 (default) →':' + ','muted'),e('span',mode==='local'?'Microsoft SQL Server Express':'Microsoft SQL Server','dbNode'));
+ if(replica)diagram.append(e('span','Peer SEPM → TCP 1433 → Microsoft SQL Server (replication site)','dbNode'));
+ diagram.append(e('small',mode==='external'?'Separate database host · conditional firewall path':'Same host · software dependency only · no inter-VM firewall rule'));
+ panel.append(diagram);
+ const note=e('p',mode==='local'?'Bundled SQL Express (14.3 RU1+). Local TCP 2638 default; confirm listener and SQL build.':mode==='local-sql'?'Separately installed supported SQL Server on the SEPM host. Verify local instance and build.':replica?'Each replication site uses a separate SQL endpoint. SEPM site replication is not SQL-level replication.':ha?'Both managers use one logical external SQL database endpoint. Database-level HA is not inferred.':'Separate supported SQL Server host. Confirm actual instance, listener and edition.');
+ const evidence=sourceLink(mode==='local'?sepmLocalPortRef:replica?'https://knowledge.broadcom.com/external/article/235412':ha?'https://knowledge.broadcom.com/external/article/151394/prerequisites-for-installing-failover-se.html':sepmSqlPlacementRef,'Official reference');if(evidence)note.append(e('span',' '),evidence);
+ panel.append(note);
+}
 function renderExplorer(){
  if(!builtIn)explorer='single';
  const single=explorer==='single',pair=explorer==='pair';
@@ -1227,7 +1258,7 @@ function renderExplorer(){
  const gitlab=builtIn&&((single&&familyKey()==='GitLab')||(explorer==='plan'&&planProducts.has('GitLab')));
  $('gitlabDBPanel').hidden=!gitlab;
  if(gitlab)$('gitlabDBNote').textContent=$('gitlabDB').value==='bundled'?'Database is local; no separate database VM or database firewall rule. Remote Sidekiq to a TCP-enabled bundled DB needs local review. Other remote roles are conditional.':'Separate database VM candidate; confirm configured listener and remote roles.';
- renderVariantControls();
+ renderVariantControls();renderSEPMProfile();
  $('routeStrip').replaceChildren();
  if(single)return;
  for(const key of ['profileDownloads','layerPanel','hostType','familyScope'])$(key).hidden=true;
@@ -1635,6 +1666,8 @@ if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Co
 if(rs.some(r=>profileOf.get(r)?.includes('Bundled PostgreSQL')))instructions.push(['GitLab database','Bundled PostgreSQL on the GitLab host uses a local socket by default. Separate database paths and VM baseline excluded. If an external component uses a TCP-enabled bundled database, confirm target and port separately. Other remote GitLab roles remain conditional. https://docs.gitlab.com/administration/package_information/defaults/']);
 if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
 if(report)instructions.push(['VM scope',profileNames[report.version]+' · '+(report.extras?'Includes additional candidates':'Standard paths only')+'. Integrations excluded. Confirm replica pairs, placement, agents and local routing. Unassigned roles: '+(report.missing.join(', ')||'none')]);
+const selectedSepDb=software.find(d=>d.product==='SEPM'&&d.component==='Microsoft SQL Server'&&d.condition.startsWith('Applicable reference'));
+if(selectedSepDb)instructions.push(['SEPM database placement',selectedSepDb.type+' · '+selectedSepDb.condition+' '+selectedSepDb.url]);
 if(software.length)instructions.push(['Software Dependencies','Separate evidence-backed reference relationships, not firewall rules. Optional roles and version applicability must be confirmed; no private installed inventory.']);
 const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(software.length?'<Override PartName="/xl/worksheets/sheet7.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(report?[5,6].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join(''):'')+'</Types>';
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
