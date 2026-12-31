@@ -268,7 +268,10 @@ try{
  // Fresh handset load, with filters closed and readable port paths by default.
  for(const width of [320,390,430]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+  // A previous phone viewport can already satisfy pathsView while reload is pending.
+  const previousDocument=await evaluate('performance.timeOrigin');
   await call('Page.reload',{ignoreCache:true});
+  await until(()=>evaluate("performance.timeOrigin!=="+previousDocument+" && document.readyState==='complete'"));
   await until(()=>evaluate("$('pathsView')?.getAttribute('aria-pressed')==='true'"));
   assert(await evaluate("$('controls').hidden&&$('familyGraph').hidden&&$('zoomControls').hidden"));
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));
