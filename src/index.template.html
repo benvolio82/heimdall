@@ -380,7 +380,7 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
 <div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><section id="sepmProfile" hidden aria-label="SEPM database architecture"></section><section id="databaseProfiles" hidden aria-label="Product database architectures"></section><div id="routeStrip"></div><div id="viewSwitch" aria-label="View"><button id="pathsView">Port paths</button><button id="overviewView">Network map</button><button id="softwareView">Software dependencies</button></div><div id="mapTools" aria-label="Map navigation"><div id="zoomControls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span></div><input id="mapSearch" type="search" placeholder="Find a role, port or purpose" aria-label="Find diagram paths"><button id="clearMapSearch">Clear search</button><span id="mapSearchCount" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
 <details id="mapGroups"><summary id="groupSummary">Component groups</summary><div class="actions"><button id="collapseGroups">Collapse all</button><button id="expandGroups">Expand all</button></div><div id="groupButtons"></div><small>Groups change the diagram and connection list only. Excel retains the selected product scope.</small></details>
-<section id="softwarePanel" hidden aria-label="Software dependency overlay"><div class="softwareSearch"><label>Dependency or product<select id="softwareFind" aria-label="Find dependent products"></select></label><button id="softwareReset">Selected product scope</button><label>Component name or alias<input id="softwareName" type="search" placeholder="e.g. httpd, IIS, OpenSSL" aria-label="Component name or alias" maxlength="100" autocomplete="off"></label><button id="softwareLookup">Find component</button></div><div id="softwareList"></div></section><div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
+<section id="softwarePanel" hidden aria-label="Software dependency overlay"><div class="softwareSearch"><label>Dependency or product<select id="softwareFind" aria-label="Find dependent products"></select></label><button id="softwareReset">Selected product scope</button><label>Component name or alias<input id="softwareName" type="search" placeholder="e.g. httpd, IIS, OpenSSL" aria-label="Component name or alias" maxlength="100" autocomplete="off"></label><label>Search mode<select id="softwareMode" aria-label="Software search mode"><option value="auto">Component / known RPM</option><option value="rpm">Any RHEL RPM name · host review</option></select></label><button id="softwareLookup">Find dependency</button></div><div id="softwareList"></div></section><div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
 `;
 document.querySelector('main').insertBefore(fam,document.querySelector('.bar'));
 function showControls(on){
@@ -824,7 +824,7 @@ function renderVariantControls(){
  }
 }
 // The software graph is intentionally separate from directional port paths.
-let softwareActive=false,softwareQuery='';
+let softwareActive=false,softwareQuery='',softwareMode='auto';
 const softwareForExport=new WeakMap(),scopeForExport=new WeakMap();
 const sw=[];
 function swAdd(product,role,component,type,condition,url,option='',version=''){sw.push({product,role,component,type,condition,url,option,version})}
@@ -935,7 +935,7 @@ function swReview(d){
   return {check:'Confirm the IIS role is installed on the relevant Windows host, which role services are enabled, the Windows build and applicable updates. For CA, confirm Web Enrollment is actually deployed. Check the Microsoft advisory.',checkUrl:d.url,advisory:'https://msrc.microsoft.com/update-guide/',scope:'Windows role / OS servicing'};
  }
  if(d.component==='Microsoft SQL Server'||d.component==='Windows Internal Database (WID)'){
-  return {check:'Confirm the actual database engine and placement, installed SQL build and edition; for WID verify the Windows servicing context. Check the relevant Microsoft security advisory; do not infer all SQL alternatives are installed.',checkUrl:d.url,advisory:'https://msrc.microsoft.com/update-guide/',scope:'Database / placement'};
+  return {check:'Confirm the actual database engine, operating system and placement, installed SQL build and edition; for WID verify the Windows servicing context. Check the relevant Microsoft security advisory; do not infer all SQL alternatives are installed.',checkUrl:d.url,advisory:'https://msrc.microsoft.com/update-guide/',scope:'Database / placement'};
  }
  if(d.component==='PostgreSQL'&&d.option==='git-external'){
   return {check:'Confirm the separate PostgreSQL host, installed package build and vendor support context. Assess the external database separately from GitLab; do not use the bundled version manifest for this instance.',checkUrl:d.url,advisory:'https://www.postgresql.org/support/security/',scope:'External database'};
@@ -947,21 +947,95 @@ function softwareDependencies(products,v=$('version').value,reverse=''){
  return sw.filter(d=>(reverse?(componentMatch?names.includes(d.component):names.includes(d.product)):products.includes(d.product))&&(!d.version||reverse||d.version===v))
  .map(d=>({...d,...swReview(d),condition:((d.option==='git-bundled'?$('gitlabDB').value==='bundled':d.option==='git-external'?$('gitlabDB').value==='external':d.option==='mssql-db'?dbPlacement(d.product)==='mssql':d.option==='postgres-db'?dbPlacement(d.product)==='postgres':d.option==='local-db'?dbPlacement(d.product)==='local':d.option==='external-db'?dbPlacement(d.product)==='external':d.option==='local-sql-db'?dbPlacement(d.product)==='local-sql':d.option==='peer-sql'?dbPlacement(d.product)==='external'&&feature(d.product,'replication')&&feature(d.product,'peer-sql'):!d.option||feature(d.product,d.option))?'Applicable reference · ':'Alternative not selected · ')+d.condition}));
 }
+// Host screening is separate from product component dependencies. These are generic
+// reference placement categories, not vendor certification or installed inventory.
+const rpmExamples=['openssl','openssl-libs','kernel','kernel-core','kernel-modules','sqlite','sqlite-libs','python3','python3-libs','python3.11','python3.11-libs','python3.12','python3.12-libs','glibc','curl','libcurl','httpd','httpd-core','nginx','postgresql','postgresql-server','openssh','openssh-server','openssh-clients','nss','nss-util','zlib','libxml2','expat','systemd','sudo','krb5-libs','libssh','podman','cri-o','libarchive','rsync','bind','bind-utils','bash','tar','libtiff','libpng'];
+const rhelPackageRef='https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_software_with_the_dnf_tool/assembly_searching-for-rhel-9-content_managing-software-with-the-dnf-tool';
+const backportRef='https://access.redhat.com/security/updates/backporting';
+const rhCve='https://access.redhat.com/security/cve/';
+const rpmHostProfiles={
+ 'AAP':'RHEL VM host · 2.4 RPM and 2.6 containerised on RHEL; container image contents assessed separately',
+ 'GitLab':'Linux package and Runner RHEL VM reference; bundled libraries and job images assessed separately',
+ 'Carbon Black':'EDR server Linux host reference; vendor appliance/build and bundled services require separate review',
+ 'Dynatrace':'Managed / ActiveGate Linux host reference; verify supported deployment and package separately',
+ 'ServiceNow':'MID Server Linux alternative; Windows MID is a separate platform',
+ 'Splunk':'Linux Splunk host reference; bundled libraries assessed separately',
+ 'Tenable':'Security Center / scanner Linux reference; appliance and bundled components assessed separately',
+ 'Keycloak / SSO':'Linux server reference; container image and bundled JARs assessed separately',
+ 'NetBackup':'Linux primary/media reference; Windows and appliances assessed separately',
+ 'Microsoft SQL Server':'Linux SQL Server is an alternative; the current Windows reference does not imply an RPM'
+};
+const hostScreeningContext={
+ 'Nutanix':'Appliance / AOS or CVM: no RHEL host assumption; consult supported vendor image and advisory.',
+ 'OpenShift':'RHCOS node image or separately supported RHEL worker; verify node OS and OpenShift release.',
+ 'DNS':'Windows DNS reference; other DNS implementations need separate OS/role evidence.',
+ 'Microsoft CA':'Windows AD CS reference; an offline Root CA is not a networked host assumption.',
+ 'Active Directory':'Windows AD DS reference; no inferred Linux domain controller.',
+ 'Microsoft IIS':'Windows web role reference; no inferred RHEL package.',
+ 'WSUS':'Windows WSUS reference; no inferred RHEL package.',
+ 'SEPM':'Windows management server reference; Linux SEP agents belong to their actual host, not the manager.',
+ 'SolarWinds':'Windows platform reference; Linux monitoring agents do not establish a Linux polling server.',
+ 'CyberArk':'Windows PVWA/CPM/PSM reference and hardened Vault roles; connector/other OS alternatives require separate evidence.'
+};
+function rpmQuery(term,mode=softwareMode){
+ const t=swNormal(term);
+ if(!t||!(/^[a-z0-9][a-z0-9+_.-]{0,79}$/).test(t)||/^cve-\d{4}-\d+/i.test(t))return '';
+ return mode==='rpm'||rpmExamples.includes(t)?t:'';
+}
+function rpmScreening(term,mode=softwareMode){
+ const name=rpmQuery(term,mode);if(!name)return [];
+ const rows=Object.entries(rpmHostProfiles).map(([product,context])=>({
+  product,role:context,component:name,type:'Host RPM screening only',condition:'Potential host exposure · not a documented product dependency. Verify operating system, package presence, installed build and whether relevant process uses it. No CVE verdict.',
+  url:rhelPackageRef,version:'',scope:'RHEL 8/9 host screening · reference placement only',check:'On the actual RHEL host, run rpm -q '+name+' and check the full epoch/version/release/architecture and enabled service context. A package available in a repo is not necessarily installed. Compare Red Hat CVE/RHSA; upstream version alone can miss backports. Check container or bundled copy separately.',checkUrl:backportRef,advisory:rhCve
+ }));
+ rows.push({product:'OpenShift',role:'RHCOS nodes / RHEL worker alternative',component:name,type:'Node image screening only',condition:'Potential node exposure · not an installed package claim. Confirm actual node OS and image; do not apply the RHEL host patch plan to RHCOS.',
+  url:'https://github.com/openshift/os/blob/master/docs/faq.md',version:'',scope:'RHCOS image / separate RHEL worker',check:'Confirm OpenShift release, node OS/image and RPM inventory from node-image metadata or approved local inventory. Compare the OpenShift-specific advisory; RHCOS updates follow cluster-supported update procedures, not an arbitrary RPM update.',checkUrl:'https://github.com/openshift/os/blob/master/docs/faq.md',advisory:rhCve});
+ return rows;
+}
+function softwareIdentity(term,mode=softwareMode){
+ if(mode==='rpm')return [];
+ const names=softwareNames(term);
+ return ['Microsoft IIS','Microsoft SQL Server'].filter(k=>names.includes(k)).map(k=>{
+  const d={product:k,role:k,component:k,type:'Product itself',condition:'Direct product identity · verify installed role, build, edition/configuration and exact advisory; no CVE verdict.',url:k==='Microsoft IIS'?iisRef:sqlRef,version:''};
+  return {...d,...swReview(d)};
+ });
+}
+function dependencyCoverage(deps,packageRows){
+ return products.map(k=>{
+  const direct=deps.filter(d=>d.product===k),host=packageRows.filter(d=>d.product===k);
+  const status=[direct.length?direct.length+' component/product reference(s) · review placement/build':'',host.length?'Host / image screening only · verify locally':''].filter(Boolean).join(' + ');
+  return [roleLabel(k),status||'No matching reference relationship · not a CVE clearance',hostScreeningContext[k]||rpmHostProfiles[k]||'Check actual deployment and evidence.'];
+ });
+}
+function softwareReviewExport(all,coverage){
+ const rows=[];softwareForExport.set(rows,all);
+ if(coverage.length)scopeForExport.set(rows,[['Review scope','All 20 product families · no CVE verdict'],...coverage.map(c=>['Coverage · '+c[0],c[1]+' · '+c[2]])]);
+ return rows;
+}
 function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm'?['AAP']:explorer==='pair'?[$('fromProduct').value,$('toProduct').value]:[...planProducts]}
 function renderSoftware(){
  const panel=$('softwareList');panel.replaceChildren();
  if(!builtIn)return;
- const find=$('softwareFind'),options=[...new Set(sw.flatMap(d=>[d.component,d.product]))].sort();
+ const find=$('softwareFind'),options=[...new Set([...sw.flatMap(d=>[d.component,d.product]),...rpmExamples])].sort();
  const placeholder=e('option','Search all components / products');placeholder.value='';find.replaceChildren(placeholder);
  for(const name of options){const o=e('option',name);o.value=name;find.append(o)}find.value=options.includes(softwareQuery)?softwareQuery:(softwareNames(softwareQuery)[0]||'');$('softwareName').value=softwareQuery;
- const deps=softwareDependencies(softwareScope(),$('version').value,softwareQuery);
+ const deps=softwareMode==='rpm'&&softwareQuery?[]:[...softwareIdentity(softwareQuery),...softwareDependencies(softwareScope(),$('version').value,softwareQuery)];
+ const packageRows=rpmScreening(softwareQuery),all=[...deps,...packageRows];
  const matched=softwareQuery?softwareNames(softwareQuery):[];
- const count=new Set(deps.map(d=>d.product)).size;
- panel.append(e('p',deps.length+' software relationships · '+count+' product families · '+(softwareQuery?'Across all reference profiles. Exact name or curated alias match; component matches take precedence over product names. ':'Selected product scope. ')+'No firewall ports inferred. Selected profile is not installed inventory or a CVE verdict.','muted'));
- if(softwareQuery)panel.append(e('p',matched.length?'Matched: '+matched.join(' / '):'No exact component or product match. Search by component name, not CVE ID or version.','muted'));
- if(!deps.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
- const exportBtn=button('Excel · software relationships',()=>{const rows=[];softwareForExport.set(rows,deps);exportDraft(rows,'Heimdall_Software_Dependencies.xlsx')});exportBtn.disabled=!deps.length;panel.append(exportBtn);
- for(const d of deps){
+ const count=new Set(all.map(d=>d.product)).size;
+ const coverage=softwareQuery?dependencyCoverage(deps,packageRows):[];
+ $('softwareMode').value=softwareMode;
+ panel.append(e('p',deps.length+' software relationships · '+packageRows.length+' host/image screening candidates · '+count+' product families · '+(softwareQuery?'Across all reference profiles. Exact name or curated alias match; component matches take precedence over product names. ':'Selected product scope. ')+'No firewall ports inferred. Selected profile is not installed inventory or a CVE verdict.','muted'));
+ if(softwareQuery)panel.append(e('p',(matched.length&&softwareMode!=='rpm'?'Matched: '+matched.join(' / '):rpmQuery(softwareQuery)?'RPM host screening: '+rpmQuery(softwareQuery)+' · verify package presence locally':swNormal(softwareQuery)==='sql'?'SQL is ambiguous. Choose Microsoft SQL Server, PostgreSQL or Windows Internal Database.':'No exact component or product match. Search by component name, not CVE ID or version.'),'muted'));
+ if(!all.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
+ const exportBtn=button('Excel · software relationships',()=>{exportDraft(softwareReviewExport(all,coverage),'Heimdall_Software_Dependencies.xlsx')});exportBtn.disabled=!all.length;panel.append(exportBtn);
+ if(coverage.length){
+  const box=e('details');box.append(e('summary','All '+coverage.length+' product families · review coverage'));
+  for(const [product,result,note] of coverage){const row=e('div',undefined,'softwareCard');row.append(e('strong',product),e('p',result),e('small',note));box.append(row)}panel.append(box);
+ }
+ if(deps.length)panel.append(e('h3','Component / product references'));
+ for(const d of all){
+  if(d===packageRows[0])panel.append(e('h3','RHEL / node package exposure screening · not confirmed dependencies'));
   const card=e('div',undefined,'softwareCard'),edge=e('div',undefined,'softwareEdge');
   edge.append(e('span',roleLabel(d.product)+' · '+d.role),e('small','→ '+d.type+' →'),e('span',d.component));card.append(edge,e('p',d.condition),e('small',d.version?'Reference profile: AAP '+d.version[0]+'.'+d.version[1]+' · installed build not known':'Release applicability: verify installed build against vendor advisory'));
   const link=sourceLink(d.url,'Relationship evidence');if(link)card.append(link);
@@ -971,8 +1045,9 @@ function renderSoftware(){
   panel.append(card);
  }
 }
-$('softwareFind').onchange=()=>{softwareQuery=$('softwareFind').value;renderSoftware()};
-$('softwareReset').onclick=()=>{softwareQuery='';renderSoftware()};
+$('softwareFind').onchange=()=>{softwareMode='auto';softwareQuery=$('softwareFind').value;renderSoftware()};
+$('softwareReset').onclick=()=>{softwareQuery='';softwareMode='auto';renderSoftware()};
+$('softwareMode').onchange=()=>{softwareMode=$('softwareMode').value;softwareQuery=$('softwareName').value.trim().slice(0,100);renderSoftware()};
 $('softwareLookup').onclick=()=>{softwareQuery=$('softwareName').value.trim().slice(0,100);renderSoftware()};
 $('softwareName').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('softwareLookup').onclick()}};
 
@@ -1776,7 +1851,7 @@ if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filt
 if(report)instructions.push(['VM scope',profileNames[report.version]+' · '+(report.extras?'Includes additional candidates':'Standard paths only')+'. Integrations excluded. Confirm replica pairs, placement, agents and local routing. Unassigned roles: '+(report.missing.join(', ')||'none')]);
 const selectedSepDb=software.find(d=>d.product==='SEPM'&&d.component==='Microsoft SQL Server'&&d.condition.startsWith('Applicable reference'));
 if(selectedSepDb)instructions.push(['SEPM database placement',selectedSepDb.type+' · '+selectedSepDb.condition+' '+selectedSepDb.url]);
-if(software.length)instructions.push(['Software Dependencies','Separate evidence-backed reference relationships, not firewall rules. Selected reference options do not establish installed components or affected/unaffected CVE status. Verify component, build and configuration against official advisory locally. No private installed inventory.']);
+if(software.length)instructions.push(['Software Dependencies','Separate evidence-backed component references and clearly marked host/image screening candidates, not firewall rules. Selected reference options do not establish installed components or affected/unaffected CVE status. Verify component, build and configuration against official advisory locally. No private installed inventory.']);
 const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(software.length?'<Override PartName="/xl/worksheets/sheet7.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(report?[5,6].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join(''):'')+'</Types>';
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const ns='http://schemas.openxmlformats.org/package/2006/relationships';
