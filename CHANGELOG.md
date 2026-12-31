@@ -1,5 +1,8 @@
 # Changelog
 
+## Network overview labels (staged)
+- Show destination port and transport on each arrow. Separate parallel and reverse AAP paths, group identical inherited services with role counts, and retain per-role exports. Narrow screens can scroll the map horizontally.
+
 ## Port paths (staged)
 - Show destination port and transport on each directional connection, including parallel and reverse flows. Preserve the network overview as an alternative. Stack paths vertically on narrow screens. No changes to the catalogue or export scope.
 

@@ -29,7 +29,7 @@ SOFTWARE.
 .impact-preview{margin:0 0 14px}.impact-preview summary{cursor:pointer;font-weight:600;color:var(--navy);padding:6px 0;overflow-wrap:anywhere}.impact-preview .impact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.impact-preview .stat{padding:10px}.impact-preview .stat b{font-size:20px}.impact-preview details{border-top:1px solid var(--line);padding:6px 0}.impact-preview .item{overflow-wrap:anywhere}.impact-preview .item b{font-size:13px}@media(max-width:480px){.impact-preview .impact-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.impact-preview .stat{padding:7px}.impact-preview .stat span{font-size:11px}}
 .diagnostic-step{margin:8px 0;color:var(--ink);font-size:13px}.diagnostic-step b{font-size:12px;color:var(--navy);margin-bottom:2px}.diag-more{margin-top:10px;border-top:1px solid var(--line);padding-top:7px}.diag-more summary{cursor:pointer;font-weight:600;color:var(--teal)}
 .family-nodes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.family-node{background:#edf7f5;border:1px solid #b8ddd6;border-radius:16px;padding:6px 10px;font-size:12px}.family-rel{border-left:4px solid var(--teal);padding:10px 12px;margin:8px 0;background:#f8fbfb;border-bottom:1px solid var(--line)}.family-rel b{display:block;overflow-wrap:anywhere}#familyOptions label{overflow-wrap:anywhere}#familySelect,#familyScope{max-width:100%;margin:4px 0}#familyGraph{max-width:100%;min-width:0}#familyRelations{max-height:500px;overflow:auto}.family-rel small{color:var(--muted)}
-#mapMode{max-width:100%;margin:4px 0}
+#familyGraph svg{display:block;width:100%;min-width:960px;max-width:1200px;height:auto;margin:8px auto}#mapMode{max-width:100%;margin:4px 0}
 #familyRelations .family-rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,25%) minmax(0,1fr);align-items:center;gap:5px 10px}
 .family-rel button{overflow-wrap:anywhere;padding:7px;font-size:13px}
 .family-rel .flow-note{grid-column:1/-1;overflow-wrap:anywhere}
@@ -216,8 +216,122 @@ for(const k of Object.keys(familyPatterns))$('familySelect').append(e('option',k
 const baselineIds=['H-011','H-012','H-013','H-014','H-015','H-016','H-017','H-018','H-019','H-020','H-028','H-029'];
 const enabledBaseline=new Set();let lastFamilyFocus='';
 function familyData(){const k=$('familySelect').value,p=familyPatterns[k],rs=records.filter(r=>p.test(r.source)||p.test(r.destination));const roles=[...new Set(rs.flatMap(r=>[r.source,r.destination]).filter(n=>p.test(n)))];if(k==='AAP'&&$('familyScope').value==='deployment'){for(const role of roles.filter(n=>/^AAP (platform gateway|automation controller|private automation hub|EDA controller|PostgreSQL|Redis|execution node|hop node)$/i.test(n))){for(const r of records.filter(r=>enabledBaseline.has(r.id)&&baselineIds.includes(r.id)&&originalReference(r))){const derived={...r,id:r.id+'@'+role,source:r.source==='RHEL tenant VM'?role:r.source,destination:r.destination==='RHEL tenant VM'?role:r.destination,source_zone:'',destination_zone:'',confidence:'Candidate',tenant_clearance:'Unknown',owner:'',requirement:'Conditional',remarks:'Inherited RHEL baseline candidate; confirm separate VM, agent support and configuration. '+r.remarks};inheritedReference.set(derived,r);rs.push(derived);}}}return rs;}
+// AAP coordinates describe layout only. Every label and direction comes from the active pack.
+function drawOverview(rs,k){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ function add(tag,attrs,text,parent=svg){
+  const el=document.createElementNS(ns,tag);
+  for(const [key,v] of Object.entries(attrs))el.setAttribute(key,v);
+  if(text!==undefined)el.textContent=text;
+  parent.append(el);return el;
+ }
+ const colors=['#126961','#325ca1','#8b4a12','#68499b'];
+ const defs=add('defs',{});
+ colors.forEach((fill,i)=>{
+  const marker=add('marker',{id:'arrow'+i,markerWidth:8,markerHeight:8,refX:7,refY:4,orient:'auto'},undefined,defs);
+  add('path',{d:'M0 0 L7 4 L0 8 Z',fill},undefined,marker);
+ });
+ const nodes=[],labels=[];
+ function node(name,x,y,w=220,h=46,group=false){nodes.push({name,x,y,w,h,group})}
+ function edge(rows,d,x,y,i=0){
+  const r=rows[0],label=r.port+' / '+r.protocol;
+  const line=add('path',{d,fill:'none',stroke:colors[i],'stroke-width':1.7,'marker-end':'url(#arrow'+i+')','data-count':rows.length});
+  add('title',{},rows.map(v=>v.source+' → '+v.destination+' · '+label+' · '+v.purpose).join('\n'),line);
+  labels.push({label,x,y,i,count:rows.length});
+ }
+ const core=rs.filter(r=>!inheritedReference.has(r));
+ const routes={
+  62:['M220 45 H390',304,45],
+  53:['M460 68 V105 H270 V145 H390',331,145],
+  52:['M430 68 V93 H245 V228 H390',322,228],
+  51:['M400 68 V81 H234 V318 H390',308,318],
+  34:['M110 328 V262 H390',310,262],
+  99:['M390 343 H220',305,343,3],
+  100:['M220 368 H390',305,368,3],
+  102:['M500 378 V422',500,399,3],
+  101:['M175 382 V445 H390',294,445,3],
+  30:['M110 382 V506 H390',294,506,1],
+  31:['M80 382 V536 H390',294,536,1],
+  32:['M50 382 V595 H390',294,595,1]
+ };
+ // Leave a horizontal label segment before the database/cache fan-in.
+ [[55,106],[103,104],[57,105],[54,56]].forEach(([db,cache],j)=>{
+  const y=45+j*100;
+  routes[db]=['M610 '+(y-15)+' H760 L868 '+(94+12*j),684,y-15,1];
+  routes[cache]=['M610 '+(y+15)+' H760 L868 '+(264+12*j),684,y+15,2];
+ });
+ const id=r=>Number(r.id.slice(2));
+ const fixed=k==='AAP'&&core.length===20&&core.every(r=>originalReference(r)&&routes[id(r)]);
+ let bottom=10;
+ if(fixed){
+  const byId=n=>core.find(r=>id(r)===n);
+  node(byId(62).source,115,45,210);
+  [62,53,52,51].forEach((n,j)=>node(byId(n).destination,500,45+100*j,220,j===3?66:46));
+  node(byId(54).destination,970,112,204,68);
+  node(byId(56).destination,970,282,204,68);
+  node(byId(99).destination,115,355,210,54);
+  node(byId(101).destination,500,445);
+  node(byId(30).destination,500,521,220,56);
+  node(byId(32).destination,500,595);
+  for(const r of core)edge([r],...routes[id(r)]);
+  bottom=632;
+ }else if(core.length===2 && new Set(core.flatMap(r=>[r.source,r.destination])).size===3 &&
+           (core[0].destination===core[1].source||core[1].destination===core[0].source)){
+  const [a,b]=core[0].destination===core[1].source?core:[core[1],core[0]];
+  node(a.source,130,55,240);node(a.destination,540,55,240);node(b.destination,950,55,240);
+  edge([a],'M250 55 H420',335,55);edge([b],'M660 55 H830',745,55);bottom=105;
+ }else{
+  // Custom packs and other families get a dedicated track per relationship.
+  const sources=new Map();
+  for(const r of core){if(!sources.has(r.source))sources.set(r.source,[]);sources.get(r.source).push(r)}
+  for(const [source,rows] of sources){
+   const mid=bottom+rows.length*30;
+   node(source,180,mid,330);
+   for(const r of rows){
+    const y=bottom+30;
+    edge([r],'M345 '+mid+' L435 '+y+' H735',572,y);
+    node(r.destination,900,y,330);bottom+=60;
+   }
+   bottom+=8;
+  }
+ }
+ const shared=new Map();
+ for(const r of rs){
+  const ref=inheritedReference.get(r);if(!ref)continue;
+  if(!shared.has(ref))shared.set(ref,[]);
+  shared.get(ref).push(r);
+ }
+ if(shared.size){
+  add('text',{x:18,y:bottom+22,fill:'#425969','font-size':15},'Shared VM services · identical paths grouped by service');
+  bottom+=38;
+  for(const [ref,rows] of shared){
+   const outbound=ref.source==='RHEL tenant VM',y=bottom+27;
+   node(rows.length+' AAP VM roles',outbound?180:900,y,330,42,true);
+   node(outbound?ref.destination:ref.source,outbound?900:180,y,330,42);
+   edge(rows,'M345 '+y+' H735',540,y,2);bottom+=54;
+  }
+ }
+ for(const {name,x,y,w,h,group} of nodes){
+  add('rect',{class:'map-node',x:x-w/2,y:y-h/2,width:w,height:h,rx:8,fill:name===focus?'#bde8df':'#eef5f6',stroke:'#9db4b7'});
+  const t=add('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#20323c'},name);
+  if(name.length*8>w-18){t.setAttribute('textLength',w-18);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  if(group)continue;
+  t.style.cursor='pointer';t.setAttribute('tabindex','0');t.setAttribute('role','button');t.setAttribute('aria-label','Inspect '+name);
+  t.onclick=()=>{focus=name;lastFamilyFocus=name;redraw()};
+  t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t.onclick()}};
+ }
+ for(const {label,x,y,i,count} of labels){
+  const width=label.length*8+12;
+  add('rect',{class:'port-bg',x:x-width/2,y:y-9,width,height:18,rx:5,fill:'#fff',stroke:colors[i],'stroke-width':.7});
+  add('text',{class:'map-port','data-count':count,x,y:y+4,'text-anchor':'middle','font-size':12,'font-family':'monospace','font-weight':600,fill:colors[i]},label);
+ }
+ svg.setAttribute('viewBox','0 0 1080 '+(bottom+6));svg.setAttribute('width',1080);svg.setAttribute('height',bottom+6);
+ svg.setAttribute('aria-label',k+' network overview with destination ports and transport');
+ $('familyGraph').replaceChildren(svg);$('familyGraph').hidden=$('mapMode').value!=='overview';
+}
+
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}const k=$('familySelect').value,p=familyPatterns[k],rs=familyData(),nodes=[...new Set(rs.flatMap(r=>[r.source,r.destination]))];const options=$('familyOptions');options.replaceChildren();if(k==='AAP'&&$('familyScope').value==='deployment'){options.append(e('p','Select applicable RHEL baseline rules; alternatives are not automatically enabled.','muted'));for(const r of records.filter(r=>baselineIds.includes(r.id)&&originalReference(r))){const l=e('label'),cb=e('input');cb.type='checkbox';cb.setAttribute('data-rule-id',r.id);cb.checked=enabledBaseline.has(r.id);cb.onchange=()=>{cb.checked?enabledBaseline.add(r.id):enabledBaseline.delete(r.id);renderFamily()};l.append(cb,document.createTextNode(r.source+' → '+r.destination+' · '+r.port+'/'+r.protocol+' · '+r.purpose));l.style.display='block';options.append(l)}}$('familySummary').textContent=rs.length+' connections · '+nodes.length+' logical roles'+(k==='AAP'&&$('familyScope').value==='deployment'?' · '+rs.filter(r=>r.id.includes('@AAP ')).length+' inherited VM candidates (one VM per role assumed)':'')+'. Coverage incomplete; confirm version and topology.';
-const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');const add=(tag,attrs,t)=>{const x=document.createElementNS(ns,tag);for(const [a,v] of Object.entries(attrs))x.setAttribute(a,v);if(t!==undefined)x.textContent=t;svg.append(x);return x};const groups=[nodes.filter(n=>!p.test(n)&&rs.some(r=>r.source===n&&p.test(r.destination))),nodes.filter(n=>p.test(n)),nodes.filter(n=>!p.test(n)&&!rs.some(r=>r.source===n&&p.test(r.destination)))];const pos=new Map(),h=Math.max(280,...groups.map(g=>g.length*58+60));svg.setAttribute('viewBox','0 0 1050 '+h);svg.setAttribute('width','1050');svg.setAttribute('height',h);groups.forEach((g,i)=>{add('text',{x:175+i*350,y:22,'text-anchor':'middle',fill:'#52636b','font-size':14},['Incoming / shared','Product modules','External dependencies'][i]);g.forEach((n,j)=>pos.set(n,[175+i*350,55+j*58]));});const defs=document.createElementNS(ns,'defs'),m=document.createElementNS(ns,'marker');for(const [a,v] of Object.entries({id:'famArrow',markerWidth:8,markerHeight:8,refX:7,refY:3,orient:'auto'}))m.setAttribute(a,v);const tip=document.createElementNS(ns,'path');tip.setAttribute('d','M0 0 L7 3 L0 6 Z');tip.setAttribute('fill','#71838a');m.append(tip);defs.append(m);svg.append(defs);for(const r of rs){const [x,y]=pos.get(r.source),[a,b]=pos.get(r.destination);const d=x===a?(y===b?'M '+(x+125)+' '+y+' c 65 -45 65 45 0 0':'M '+(x+125)+' '+y+' C '+(x+165)+' '+y+' '+(a+165)+' '+b+' '+(a+125)+' '+b):'M '+(x+(a>x?125:-125))+' '+y+' L '+(a+(a>x?-125:125))+' '+b;const edge=add('path',{d,fill:'none',stroke:'#71838a','stroke-opacity':.55,'marker-end':'url(#famArrow)'});const title=document.createElementNS(ns,'title');title.textContent=r.source+' → '+r.destination+' '+r.port+'/'+r.protocol;edge.append(title);}for(const [n,[x,y]] of pos){add('rect',{x:x-125,y:y-18,width:250,height:36,rx:6,fill:n===focus?'#bde8df':'#f0f5f5',stroke:'#9db4b7'});const t=add('text',{x,y:y+4,'text-anchor':'middle','font-size':11,fill:'#20323c'},n);t.style.cursor='pointer';t.setAttribute('tabindex','0');t.setAttribute('role','button');t.setAttribute('aria-label','Inspect '+n);t.onclick=()=>{focus=n;lastFamilyFocus=n;redraw()};t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t.onclick()}};} $('familyGraph').replaceChildren(svg);$('familyGraph').hidden=$('mapMode').value!=='overview';
+drawOverview(rs,k);
 const list=$('familyRelations');const exportButton=button('Export current product scope (draft Excel)',()=>exportDraft(familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;list.replaceChildren(exportButton);
 if(!rs.length)list.append(e('p','No matching connections in this pack.','muted'));
 else list.append(e('p','Initiator → destination port / transport → receiver. Each arrow is a separate connection.','muted'));

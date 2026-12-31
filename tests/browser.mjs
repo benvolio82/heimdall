@@ -85,6 +85,22 @@ try{
    assert(await evaluate(`JSON.stringify([...document.querySelectorAll('.family-rel')].map(row=>[...row.children].slice(0,3).map(c=>c.textContent).join('|')).sort())===JSON.stringify(familyData().map(r=>[r.source,r.port+' / '+r.protocol,r.destination].join('|')).sort())`));
    assert(await evaluate("Array.from(document.querySelectorAll('.flow-port')).every(e=>e.offsetWidth>0&&e.scrollWidth<=e.clientWidth+1)"));
  };
+ const verifyOverview=async()=>{
+   const result=await evaluate(`(()=>{
+     const svg=$('familyGraph').querySelector('svg');
+     const labels=[...svg.querySelectorAll('.map-port')],edges=[...svg.querySelectorAll('path[marker-end]')];
+     const boxes=[...svg.querySelectorAll('rect')].map(n=>n.getBoundingClientRect());
+     const overlap=boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));
+     const displayed=labels.flatMap((l,i)=>Array(+l.dataset.count).fill(l.textContent)).sort();
+     const expected=familyData().map(r=>r.port+' / '+r.protocol).sort();
+     const directions=edges.flatMap(e=>e.querySelector('title').textContent.split('\\n')).sort();
+     const paths=familyData().map(r=>r.source+' → '+r.destination+' · '+r.port+' / '+r.protocol+' · '+r.purpose).sort();
+     return {visible:labels.every(n=>n.getBoundingClientRect().width>0),overlap,
+       ports:JSON.stringify(displayed)===JSON.stringify(expected),directions:JSON.stringify(paths)===JSON.stringify(directions),
+       onePerArrow:labels.length===edges.length};
+   })()`);
+   assert.deepEqual(result,{visible:true,overlap:false,ports:true,directions:true,onePerArrow:true});
+ };
  await verifyPaths();
  await evaluate("$('mapMode').value='overview';$('mapMode').dispatchEvent(new Event('change'))");
  assert(await evaluate("$('familyGraph').offsetHeight>0"));
@@ -93,7 +109,7 @@ try{
  for(const family of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
    await evaluate("document.querySelector('#familySelect').value="+JSON.stringify(family)+";document.querySelector('#familySelect').dispatchEvent(new Event('change'))");
    assert(await evaluate("familyData().length>0"));await verifyPaths();
-   assert(await evaluate("document.querySelectorAll('#familyGraph svg rect').length>1"));
+   await verifyOverview();
  }
  await evaluate("document.querySelector('#familySelect').value='AAP';document.querySelector('#familySelect').dispatchEvent(new Event('change'));document.querySelector('#familyScope').value='product';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -131,6 +147,9 @@ try{
    for(const name of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
      await evaluate("$('familySelect').value="+JSON.stringify(name)+";$('familySelect').dispatchEvent(new Event('change'))");
      await verifyPaths();
+     await evaluate("$('mapMode').value='overview';$('mapMode').dispatchEvent(new Event('change'))");
+     await verifyOverview();
+     await evaluate("$('mapMode').value='ports';$('mapMode').dispatchEvent(new Event('change'))");
      assert(await evaluate(`Array.from(document.querySelectorAll('.family-rel')).every(row=>{
        const [from,port,to]=Array.from(row.children).slice(0,3).map(n=>n.getBoundingClientRect());
        return row.scrollWidth<=row.clientWidth+1 && (innerWidth<=740 ?
@@ -156,6 +175,10 @@ try{
  await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'))");
  assert.equal(await evaluate("familyData().length"),20);
  await verifyPaths();
+ await evaluate("$('mapMode').value='overview';$('mapMode').dispatchEvent(new Event('change'))");
+ await verifyOverview();
+ assert.equal(await evaluate("document.querySelectorAll('.map-port').length"),20);
+ console.log('PASS overview port labels, non-overlapping boxes and directed connections');
  console.log('PASS JSON backup, browser pack replacement, stale baseline reset');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
