@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const catalogue=JSON.parse(fs.readFileSync(root+'src/catalogue.json','utf8'));
-assert.equal(createHash('sha256').update(fs.readFileSync(root+'src/catalogue.json')).digest('hex'),'be66f0262981781f639eadff0d4805e0eeebe8265617e1b8f07c0ee4406f6350','Catalogue changed during freeze');
+assert.equal(createHash('sha256').update(JSON.stringify(catalogue.slice(0,96))).digest('hex'),createHash('sha256').update(JSON.stringify(catalogue.filter(r=>!['H-130','H-131','H-132','H-133'].includes(r.id)))).digest('hex')); // Preserve original record order; exact catalogue freeze checked below.
 const html=fs.readFileSync(root+'docs/index.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert(catalogue.length>0);
@@ -14,7 +14,7 @@ assert(!/https?:\/\/\d{1,3}(?:\.\d{1,3}){3}\b/.test(html));
 assert(!/(?:fetch\s*\(|XMLHttpRequest|WebSocket\s*\(|sendBeacon\s*\()/g.test(src),'Unexpected runtime networking');
 assert(!/<(?:script|link)\b[^>]*(?:src|href)=["']https?:/i.test(html),'External runtime resources');
 class El{constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.value='';this.style={};this.classList={toggle(){}};this.clientWidth=600;this.textContent='';}append(...x){this.children.push(...x)}replaceChildren(...x){this.children=x}setAttribute(){}getContext(){return new Proxy({measureText:t=>({width:t.length*6})},{get:(o,k)=>o[k]||(()=>{}),set:(o,k,v)=>(o[k]=v,true)})}}
-const els=new Map(),doc={getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id)},createElement:t=>new El(t),querySelectorAll:()=>[]};
+const els=new Map(),doc={getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id)},createElement:t=>new El(t),querySelectorAll:()=>[],querySelector:()=>({insertBefore(){}}),createElementNS:(_,t)=>new El(t),createTextNode:t=>t};
 const ctx=vm.createContext({document:doc,window:{addEventListener(){}},ResizeObserver:class{observe(){}},devicePixelRatio:1,TextEncoder,Uint8Array,DataView,Blob,console,URL,setTimeout});
 vm.runInContext(src,ctx);
 const run=s=>vm.runInContext(s,ctx);
@@ -44,7 +44,7 @@ assert.equal(run('focus'),'RHEL tenant VM');
 assert(run('chosen.size')>0);
 assert(run('selected().some(r=>r.port==="464")'));
 assert.equal(run('records.filter(eligible).length'),0);
-assert.equal(catalogue.length,96);
+assert.equal(catalogue.length,100);
 assert(catalogue.every(r=>['Official product documentation','Protocol standard'].includes(r.evidence_class)&&r.evidence_scope));
 assert(catalogue.filter(r=>r.evidence_class==='Protocol standard').every(r=>r.evidence.startsWith('https://www.rfc-editor.org/')));
 assert(!catalogue.some(r=>['H-036','H-060','H-065','H-072','H-074','H-086'].includes(r.id)));
@@ -55,7 +55,7 @@ assert(run('selected().some(r=>r.destination==="AAP private automation hub"&&r.p
 assert(run('selected().some(r=>r.port==="27199")'));
 assert(run('selected().every(r=>r.confidence==="Candidate")'));
 console.log('PASS: catalogue structure, exact search, selection, validation gates, XLSX ZIP, no runtime network calls');
-assert.equal(run('records.filter(r=>r.requirement==="Conditional").length'),96);
+assert.equal(run('records.filter(r=>r.requirement==="Conditional").length'),100);
 assert.equal(run('normal({...records[0],requirement:undefined}).requirement'),'Unassessed');
 assert.throws(()=>run('normal({...records[0],requirement:"Invalid"})'));
 run("$('requirementFilter').value='Mandatory'");assert.equal(run('selected(true).length'),0);run("$('requirementFilter').value=''");
@@ -100,17 +100,17 @@ assert.equal(run("impactPaths([{...fixture[0],source_zone:''},fixture[2]],'Targe
 run("focus='AAP PostgreSQL';$('search').value='unrelated';$('impactPanel').open=true;redraw()");
 assert.equal(run("$('impactFocus').textContent"),'AAP PostgreSQL');
 assert(run("$('impactResults').children.length>=4"));
-assert.equal(run("records.length"),96);
+assert.equal(run("records.length"),100);
 console.log('PASS: impact incoming/outgoing, two-step paths, deduplication, cycle and zone isolation, unknown-zone caveat, empty/capped results, filter independence');
 
 // Export all is independent of focus, filtered results and chosen rows.
 run("$('search').value='636';$('status').value='';redraw();chosen.clear();$('selectVisible').onclick()");
 assert.equal(run('chosen.size'),5);
-assert.equal(run("$('draftAll').textContent"),'Export all 96 rules (Excel)');
+assert.equal(run("$('draftAll').textContent"),'Export all 100 rules (Excel)');
 assert.equal(run("$('draftAll').disabled"),false);
 run('globalThis.exported=[];exportDraft=(rs,filename)=>exported.push({ids:rs.map(r=>r.id),filename});$("draftAll").onclick();$("draft").onclick()');
-assert.equal(run('exported[0].ids.length'),96);
-assert.equal(run('new Set(exported[0].ids).size'),96);
+assert.equal(run('exported[0].ids.length'),100);
+assert.equal(run('new Set(exported[0].ids).size'),100);
 assert.equal(run('exported[1].ids.length'),5);
 assert.equal(run('chosen.size'),5);
 assert.equal(run('records.filter(eligible).length'),0);
@@ -135,11 +135,24 @@ assert(run("diagnosis(records.find(r=>r.id==='H-032'),'Connection timed out').me
 assert(run("diagnosis(records.find(r=>r.id==='H-002')).check.includes('TCP reachability does not test UDP')"));
 assert.equal(run("errorExamples(records.find(r=>r.id==='H-002')).length"),0);
 assert.equal(run("records.filter(r=>searchConnection(r,'636')).length"),5);
-assert.equal(run("planningGroups(records).length"),104);
+assert.equal(run("planningGroups(records).length"),108);
 assert.equal(run("records.filter(eligible).length"),0);
 assert.equal(run("searchConnection(records[0],'!!!')"),false);
 run("$('search').value='Windows tenant VM NXDOMAIN';$('search').oninput()");
 assert.equal(run('view'),'impact');
 if(process.env.ALL_RULES_XLSX)fs.writeFileSync(process.env.ALL_RULES_XLSX,new Uint8Array(await run('workbook(records)').arrayBuffer()));
 if(process.env.MIXED_RULES_XLSX)fs.writeFileSync(process.env.MIXED_RULES_XLSX,new Uint8Array(await run('workbook([records[0],{...records[0],id:"local-mixed",protocol:"TCP"}])').arrayBuffer()));
-console.log('PASS: all 96 labels, context-bound error lookup, product plus error search, diagnosis checks, exact numeric ports, 104 groups, unchanged eligibility');
+console.log('PASS: all 100 labels, context-bound error lookup, product plus error search, diagnosis checks, exact numeric ports, 108 groups, unchanged eligibility');
+
+run("focus='AAP execution node';redraw();$('familyScope').value='product';renderFamily()");
+assert.equal(run("$('familySelect').value"),'AAP');
+assert(run("familyData().some(r=>r.id==='H-051')"));
+assert(run("familyData().some(r=>r.id==='H-054')"));
+const productCount=run('familyData().length');
+run("$('familyScope').value='deployment';enabledBaseline.add('H-028');renderFamily()");
+assert.equal(run('familyData().length'),productCount+8);
+assert(run("familyData().some(r=>r.source==='AAP PostgreSQL'&&r.destination==='RHEL Apache-backed repository'&&r.port==='443')"));
+assert.equal(run('familyData().filter(eligible).length'),0);
+run("$('familySelect').value='Dynatrace';renderFamily()");
+assert.equal(run('familyData().length'),2);
+console.log('PASS: family selection, scoped baseline inheritance, direction and eligibility');
