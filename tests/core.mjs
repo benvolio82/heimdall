@@ -453,3 +453,30 @@ assert(run("planRows().every(r=>r.port!=='1433'&&r.port!=='2638'&&r.destination!
 run("builtIn=false;records=[];resetLayers();renderFamily()");
 assert(run("$('sepmProfile').hidden&&familyData().length===0"));
 console.log('PASS SEPM five database architecture presets, separate site database, no local firewall rules, architecture scope and imported-pack isolation');
+// Cross-product database placement and immutable export context.
+run("builtIn=true;records=JSON.parse(JSON.stringify(publicById.size?[...publicById.values()]:[]));explorer='single';optionsByFamily.clear();dbByFamily.clear();$('familyScope').value='product';$('familySelect').value='GitLab';renderFamily()");
+for(const [k,modes,port,expected] of [['GitLab',['bundled','external'],'5432',[0,1]],['WSUS',['local','local-sql','external'],'1433',[0,0,1]],['Keycloak / SSO',['local','postgres','mssql'],'1433',[0,0,1]],['SolarWinds',['external'],'1433',[1]]]){
+ run("$('familySelect').value="+JSON.stringify(k)+";renderFamily()");
+ assert(run("!$('databaseProfiles').hidden"));
+ for(let i=0;i<modes.length;i++){
+  run("$('databaseProfiles').children[0].children[1].children["+i+"].onclick()");
+  const count=run("familyData().filter(r=>r.port==="+JSON.stringify(port)+").length");
+  assert(expected[i]?count>=expected[i]:count===0,k+' '+modes[i]+' SQL paths');
+  if(k==='GitLab')assert(run("softwareDependencies(['GitLab']).filter(d=>d.component==='PostgreSQL'&&d.condition.startsWith('Applicable reference')).length===1"));
+ }
+}
+run("explorer='plan';planProducts.clear();for(const k of products)planProducts.add(k);serviceLayers.clear();for(const c of categories)serviceLayers.add(c);$('includeFunctional').checked=true;renderFamily()");
+assert(run("products.length===20"));
+const all=run("globalThis.matrix=planRows();matrix");
+assert(all.length>100);
+assert(all.every(r=>r.confidence==='Candidate'&&r.requirement==='Conditional'&&!r.owner));
+assert.equal(new Set(all.map(r=>r.id)).size,all.length);
+assert(run("scopeForExport.get(matrix).filter(x=>x[0].startsWith('Profile · ')).length===20"));
+const before=run("JSON.stringify(scopeForExport.get(matrix))");
+run("dbByFamily.set('WSUS','local');$('gitlabDB').value='bundled';serviceLayers.clear();planProducts.clear()");
+assert.equal(run("JSON.stringify(scopeForExport.get(matrix))"),before);
+const full=Buffer.from(await run("workbook(matrix)").arrayBuffer());
+assert(full.includes(Buffer.from('Separate PostgreSQL VM')));
+assert(full.includes(Buffer.from('Platform layers')));
+if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/all-products.xlsx',full);
+console.log('PASS database presets and 20-family architecture export with immutable scope snapshot ('+all.length+' paths)');

@@ -435,6 +435,18 @@ try{
   }
  }
  console.log('PASS SEPM database architecture preset selection with filters hidden, five variants and mobile/desktop overflow');
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  for(const [k,variant,port,count] of [['GitLab','external','5432',1],['WSUS','external','1433',1],['Keycloak / SSO','mssql','1433',2],['SolarWinds','external','1433',1]]){
+   await evaluate("$('familySelect').value="+JSON.stringify(k)+";$('familySelect').onchange();showControls(false)");
+   await evaluate("document.querySelector('[data-db-profile='+CSS.escape("+JSON.stringify(k+'|'+variant)+")+']').click()");
+   assert(await evaluate("!$('databaseProfiles').hidden&&document.documentElement.scrollWidth<=innerWidth&&$('databaseProfiles').querySelectorAll('button[aria-pressed=true]').length===1"));
+   assert(await evaluate("familyData().filter(r=>r.port==="+JSON.stringify(port)+").length>="+Math.min(count,1)));
+   await evaluate("selectPath(familyData().find(r=>r.port==="+JSON.stringify(port)+").id)");
+   assert(await evaluate("$('connectionDetail').textContent.includes('Impact & Diagnosis')&&$('connectionDetail').textContent.includes('Interpret result')"));
+  }
+ }
+ console.log('PASS cross-product database presets, selected-path diagnosis and viewport checks');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');

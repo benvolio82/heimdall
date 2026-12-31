@@ -1,5 +1,11 @@
 # Changelog
 
+## P1 matrix scope and database profiles (staged)
+- Add map-adjacent presets for GitLab, WSUS, Keycloak and SolarWinds. Keep same-host dependencies separate from firewall arrows; SolarWinds production reference uses separate SQL.
+- Capture product, topology, OS reference, functional and platform scope in Excel Instructions. Test all 20 families together; preserve generic draft boundaries.
+- Add version scope to software relationships and distinguish GitLab bundled/external PostgreSQL. Bring existing Impact & Diagnosis into selected architecture paths.
+- Document per-family review gaps; no new catalogue records or claims of complete coverage. Local stress and independent XLSX checks passed; browser CI required.
+
 ## SEPM database architecture presets (staged)
 - List five selectable database reference presets next to the map, including bundled Express, co-located separately installed SQL, dedicated external SQL, two managers sharing SQL, and two replication sites with their own external SQL. The default bundled placement stays a generic reference; no installed topology inferred.
 - Display Microsoft SQL Server explicitly, including same-host software dependency (not a firewall arrow). Local SQL Express TCP 2638 is a local listener reference only; external TCP 1433 is conditional.
