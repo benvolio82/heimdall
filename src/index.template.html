@@ -135,6 +135,7 @@ header{padding:8px 16px}header h1{font-size:18px}header div small{display:none}m
 #routeStrip details{width:100%;max-height:220px;overflow:auto}
 #routeStrip button{overflow-wrap:anywhere;max-width:100%}
 @media(max-width:740px){#exploreModes button{flex:1 0 45%}}
+#softwarePanel{padding:12px;min-width:0} .softwareSearch{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.softwareSearch label{flex:1;min-width:180px}.softwareSearch select{width:100%;max-width:100%} #viewSwitch button{overflow-wrap:anywhere} .variantGroup input[type=checkbox]{flex:none} #softwarePanel button{min-height:44px}.softwareCard{border:1px solid #81919b66;border-radius:9px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.softwareCard strong{display:block}.softwareCard p{margin:5px 0}.softwareEdge{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.softwareEdge span{padding:6px;border:1px solid #81919b66;border-radius:5px}.softwareEdge small{color:inherit}.variantGroup{margin:8px 0;border:1px solid #81919b66;border-radius:8px;padding:8px;min-width:0}.variantGroup label{display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}.variantGroup select{width:100%}
 </style></head><body>
 <header><div><h1>HEIMDALL</h1><small>Infrastructure dependency intelligence</small></div><small>v2 preview · deployment intelligence</small></header>
 <main><div class="bar"><div><strong id="packName">Public reference catalogue (preview)</strong><div class="muted">Generic product knowledge only. Vendor references describe conditional defaults, not approval. Export JSON to retain local changes.</div></div><div class="actions"><button id="template">CSV template</button><button id="import">Open CSV / JSON</button><button id="merge">Append submissions</button><button id="backup">Export JSON</button><button id="newPack">New empty pack</button><button class="primary" id="add">+ Connection</button><input type="file" id="file" accept=".csv,.json" hidden></div></div>
@@ -172,6 +173,7 @@ records=dataset(example);
 // Presentation aliases only. Keep canonical role keys, rule IDs and imported pack values intact.
 function roleLabel(n){
  return n==='NetBackup'||n.startsWith('NetBackup ')?'Veritas '+(n==='NetBackup client'?'NetBackup Client (Agent)':n)
+ :n==='Peer SEPM'?'SEPM Replication Partner (optional)'
  :n==='Peer NetBackup media server'?'Peer Veritas NetBackup media server'
  :n==='Carbon Black EDR sensor'?'Carbon Black EDR Sensor (Agent)'
  :n==='Dynatrace OneAgent'?'Dynatrace OneAgent (Agent)':n;
@@ -338,7 +340,7 @@ $('backup').onclick=()=>{download('Heimdall_knowledge_pack.json',JSON.stringify(
 $('firewall').onclick=()=>{const rs=records.filter(eligible);if(!rs.length){feedback('No verified tenant rules are ready. Nothing exported.',true);return}const h=['source','destination','source_zone','destination_zone','port','protocol','purpose','owner','evidence','remarks','use_case'];const out=rs.flatMap(r=>{const annotated={...r,use_case:useCases(r).join(' / ')};return r.protocol==='TCP/UDP'?['TCP','UDP'].map(protocol=>({...annotated,protocol})):[annotated]});download('Heimdall_verified_tenant_rules.csv',csv(out.map(r=>h.map(k=>r[k])),h),'text/csv;charset=utf-8');feedback(out.length+' firewall rows exported from '+rs.length+' verified connections. Owner review still required.')};
 $('newPack').onclick=()=>{if(!confirm('Replace current in-memory data with an empty pack? Export first if needed.'))return;records=[];builtIn=false;chosen.clear();resetLayers();name='New knowledge pack';focus='';dirty=true;redraw();feedback('Empty pack ready.')};
 $('import').onclick=()=>{importMode='replace';$('file').click()};$('merge').onclick=()=>{importMode='append';$('file').click()};$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('File exceeds 10 MB.');const txt=await f.text(),isJson=f.name.toLowerCase().endsWith('.json');let n=f.name,list;if(isJson){const p=JSON.parse(txt);if(p.schema_version!==1)throw Error('Unsupported JSON schema version.');list=p.connections;n=String(p.name||f.name)}else list=parseCSV(txt);const incoming=dataset(list);if(importMode==='append'){const combined=dataset([...records,...incoming]);records=combined;dirty=true;name=name==='Public reference catalogue (preview)'?'Combined knowledge pack':name;}else{if(records.length&&!confirm('Replace the current pack with '+incoming.length+' connections? Export existing data first if needed.'))return;records=incoming;builtIn=false;chosen.clear();resetLayers();name=n;focus='';dirty=false;}$('search').value='';$('status').value='';$('requirementFilter').value='';redraw();feedback('Pack now contains '+records.length+' connections. All records passed structural validation; that is not operational verification.')}catch(err){feedback('Import rejected: '+err.message,true)}finally{$('file').value=''}};
-const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dynatrace/i,ServiceNow:/ServiceNow|MID Server/i,Splunk:/Splunk/i,Tenable:/Tenable|Nessus/i,Nutanix:/Nutanix/i,WSUS:/WSUS/i,SolarWinds:/SolarWinds/i,GitLab:/GitLab/i,SEPM:/SEPM/i,OpenShift:/OpenShift/i,NetBackup:/NetBackup/i};
+const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dynatrace/i,ServiceNow:/ServiceNow|MID Server/i,Splunk:/Splunk/i,Tenable:/Tenable|Nessus/i,Nutanix:/Nutanix/i,WSUS:/WSUS/i,SolarWinds:/SolarWinds/i,GitLab:/GitLab/i,SEPM:/SEPM/i,OpenShift:/OpenShift/i,NetBackup:/NetBackup/i,'Microsoft IIS':/^Microsoft IIS$/i,'Microsoft CA':/Microsoft CA|CA Web Enrollment/i,'Microsoft SQL Server':/Microsoft SQL Server|SQL Server Browser/i,'Active Directory':/Active Directory|AD LDAPS|AD secure Global Catalog/i,DNS:/DNS resolver/i};
 const fam=e('section',undefined,'panel wide');fam.id='workspace';
 fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button id="singleMode">Product</button><button id="pairMode">Integration</button><button id="planMode">Architecture</button><button id="vmMode">VM planner</button></nav><div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
 <div class="mapWorkspace"><aside id="controls"><div id="pairControls" hidden>
@@ -352,7 +354,7 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <small>One VM per role assumed. Includes alternative listeners. Nutanix and OpenShift cover core services only. ServiceNow and Veritas NetBackup use RHEL here. Review each agent locally.</small></div>
 <select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
 <div id="gitlabDBPanel" hidden><label for="gitlabDB">GitLab database placement</label><select id="gitlabDB" aria-label="GitLab database placement"><option value="bundled">Bundled · local PostgreSQL</option><option value="external">Separate PostgreSQL VM</option></select><small id="gitlabDBNote"></small></div>
-<div id="vmControls" hidden>
+<div id="variantPanel" hidden></div><div id="vmControls" hidden>
 <strong>1 · RHEL VMs (up to 16)</strong><select id="vmPick" aria-label="Plan VM"></select>
 <div class="vmButtons"><button id="vmAdd">Add VM</button><button id="vmRemove">Remove</button></div>
 <details id="vmAssignments"><summary>2 · Assign roles</summary><small>Select multiple roles to share a VM. Repeat a role on another VM for replicas.</small><div id="vmRoles"></div></details>
@@ -364,18 +366,18 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <button id="vmAll">Apply to all VMs</button>
 <label><input id="vmExtras" type="checkbox">Include installation and additional candidate paths</label>
 <small>Placements last until reload. Save profiles as JSON for reuse. Export the plan to Excel. Use generic VM aliases only.</small>
-</div><select id="familyScope" aria-label="Topology scope"><option value="product">Functional · product only</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view" hidden><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
+</div><select id="familyScope" aria-label="Topology scope"><option value="product">Functional · selected topology</option><option value="deployment">Deployment + VM services</option><option value="all">All · every candidate</option></select><select id="mapMode" aria-label="Diagram view" hidden><option value="overview">Network overview</option><option value="ports">Port paths</option></select>
 <select id="hostType" aria-label="VM operating system"><option>RHEL</option><option>Windows</option></select>
 <div id="profileDownloads"><button id="allProfile">Excel · all ports</button><button id="bothProfiles">Excel · both versions</button>
-<small>All ports includes optional roles and alternative listeners. Review use cases and local settings. Functional extensions appear in this map and its Excel exports only.</small></div>
+<small>All ports includes enabled topology options and alternative listeners. Review use cases and local settings. Functional extensions appear in this map and its Excel exports only.</small></div>
 <div id="layerPanel" hidden><strong id="platformTitle"></strong>
 <p class="muted">One host per role assumed. Choices apply across roles. Exclude co-located services and unsupported agents.</p>
 <select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
 <select id="vmRole" aria-label="Inspect VM role"></select>
 <div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
-<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="routeStrip"></div><div id="viewSwitch" aria-label="View"><button id="pathsView">Port paths</button><button id="overviewView">Network map</button></div><div id="mapTools" aria-label="Map navigation"><div id="zoomControls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span></div><input id="mapSearch" type="search" placeholder="Find a role, port or purpose" aria-label="Find diagram paths"><button id="clearMapSearch">Clear search</button><span id="mapSearchCount" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
+<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="routeStrip"></div><div id="viewSwitch" aria-label="View"><button id="pathsView">Port paths</button><button id="overviewView">Network map</button><button id="softwareView">Software dependencies</button></div><div id="mapTools" aria-label="Map navigation"><div id="zoomControls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span></div><input id="mapSearch" type="search" placeholder="Find a role, port or purpose" aria-label="Find diagram paths"><button id="clearMapSearch">Clear search</button><span id="mapSearchCount" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
 <details id="mapGroups"><summary id="groupSummary">Component groups</summary><div class="actions"><button id="collapseGroups">Collapse all</button><button id="expandGroups">Expand all</button></div><div id="groupButtons"></div><small>Groups change the diagram and connection list only. Excel retains the selected product scope.</small></details>
-<div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
+<section id="softwarePanel" hidden aria-label="Software dependency overlay"><div class="softwareSearch"><label>Dependency or product<select id="softwareFind" aria-label="Find dependent products"></select></label><button id="softwareReset">Selected product scope</button></div><div id="softwareList"></div></section><div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
 `;
 document.querySelector('main').insertBefore(fam,document.querySelector('.bar'));
 function showControls(on){
@@ -418,10 +420,13 @@ const windowsLayers=[
 ];
 const ownServices={'Carbon Black':[3,13],SEPM:[4,5,14,15],WSUS:[26,27],Tenable:[6,16],
  Splunk:[7,8,17,18],SolarWinds:[9,10,19,20],Dynatrace:[130],NetBackup:[134,135,136,137],OpenShift:[12]};
+const foundationRoles={'Microsoft IIS':['Microsoft IIS'],'Microsoft CA':['Microsoft CA Issuing CA','CA Web Enrollment'],'Microsoft SQL Server':['Microsoft SQL Server'],'Active Directory':['Active Directory domain controller'],DNS:['DNS resolver']};
+const additionalRoles={WSUS:['WSUS','WSUS SQL Server'],SEPM:['SEPM secondary','SEPM SQL Server'],SolarWinds:['Microsoft SQL Server']};
 const familyKey=()=>$('familySelect').value;
+
 function hostType(k=familyKey()){
- if(['Nutanix','OpenShift'].includes(k))return 'Core only';
- if(['SEPM','WSUS','SolarWinds'].includes(k))return 'Windows';
+ if(['Nutanix','OpenShift','DNS'].includes(k))return 'Core only';
+ if(['SEPM','WSUS','SolarWinds','Microsoft IIS','Microsoft CA','Microsoft SQL Server','Active Directory'].includes(k))return 'Windows';
  if(explorer==='single'&&['ServiceNow','NetBackup'].includes(k)&&$('hostType').value==='Windows')return 'Windows';
  return 'RHEL';
 }
@@ -434,7 +439,7 @@ function rolesFor(rs,k=familyKey()){
  const endpoints=new Set(rs.flatMap(r=>[r.source,r.destination]));
  if(k==='AAP')return [...endpoints].filter(isRole);
  if(!builtIn)return [];
- return deployments[k].filter(role=>endpoints.has(role)||endpoints.has(role+' API')||endpoints.has(role+' management API'));
+ return [...(deployments[k]||foundationRoles[k]||[]),...(additionalRoles[k]||[])].filter(role=>endpoints.has(role)||endpoints.has(role+' API')||endpoints.has(role+' management API'));
 }
 // Only model explicit initiators. These are alternatives for review, not a site inventory.
 function functionalExtensions(k,version){
@@ -552,7 +557,7 @@ function functionalExtensions(k,version){
  if(k==='WSUS')for(const p of [8530,8531])route('Downstream WSUS','Upstream WSUS',p===8530?80:443,'Alternative to '+p+' only for an internal upstream using a custom web binding','Update synchronisation','https://learn.microsoft.com/en-us/windows/deployment/update/waas-manage-updates-wsus');
  if(k==='SEPM'){
   route('SEPM administrator','SEPM',8443,'Web management console','Administration','https://knowledge.broadcom.com/external/article/277366');
-  route('SEPM','Peer SEPM',8443,'Inter-manager communication only between partner sites','Replication','https://knowledge.broadcom.com/external/article/277366');
+  route('SEPM','Peer SEPM',8443,'Inter-site replication only between configured site partners','Replication','https://knowledge.broadcom.com/external/article/151487');
  }
  if(k==='SolarWinds'){
   const main='SolarWinds main polling engine',other='SolarWinds additional polling engine';
@@ -651,6 +656,181 @@ function referencePaths(v,extras){
  }
  return rows;
 }
+// Generic reference profiles, never inventory. Optional groups are opt-in even for all-port exports.
+const variantOptions={
+ AAP:[['hop','Hop nodes',/AAP hop node/i],['ldap','Direct LDAP authentication',/Application authentication/],['install','Temporary installer paths',/Installer node/],['ha','HA / cluster peers',/distinct gateway hosts|distinct cluster members|Different controller hosts/],['mesh','Mesh ingress and container-group alternatives',/Mesh ingress|OpenShift API/]],
+ GitLab:[['distributed','Separate Gitaly, Redis and Sidekiq',/GitLab Gitaly|GitLab Redis|GitLab Sidekiq/],['registry','Container registry',/GitLab container registry/],['ldap','Direct LDAPS',/AD LDAPS/],['ssh','Git over SSH',/Git over SSH/]],
+ 'Carbon Black':[['cluster','EDR primary / minion cluster',/Carbon Black EDR minion|EDR cluster only/],['forwarder','External event forwarder',/Carbon Black Event Forwarder/]],
+ Dynatrace:[['cluster','Multiple Managed cluster nodes',/Peer Dynatrace Managed node/],['direct','Direct OneAgent to Managed',/Dynatrace OneAgent.*Dynatrace Managed cluster/],['kube','Kubernetes integration',/Kubernetes|CSI driver|Private registry/],['snmp','SNMP monitoring',/SNMP|Monitored network device/],['otlp','OTLP ingest',/OTLP/]],
+ ServiceNow:[['windows','Windows discovery / orchestration',/Windows managed host/],['unix','UNIX discovery / orchestration',/UNIX managed host/],['snmp','SNMP discovery',/Monitored network device/]],
+ Splunk:[['index','Indexer clustering',/Splunk indexer cluster/],['search','Search head clustering',/Peer Splunk search head|Search head cluster replication/],['hec','HTTP Event Collector',/Splunk HEC endpoint/]],
+ Tenable:[['peer','Remote repository synchronisation',/Peer Tenable Security Center/],['monitor','Network Monitor',/Tenable Network Monitor/],['director','Director',/Tenable Security Center Director/],['manager','Nessus Manager cluster',/Nessus Manager child/],['proxy','Sensor Proxy',/Tenable Sensor Proxy/],['notify','SMTP / syslog integration',/SMTP relay|Syslog collector/],['lce','Legacy LCE',/Tenable Log Correlation Engine/],['ldap','LDAP authentication',/LDAP server/]],
+ Nutanix:[['dr','Disaster recovery / remote replication',/Disaster recovery|DR only/],['calm','Self Service / Calm provisioning',/Nutanix Calm/],['objects','Objects',/Nutanix Objects/],['ldap','Direct LDAPS',/AD LDAPS/]],
+ WSUS:[['upstream','Synchronise with upstream WSUS',/Upstream WSUS/]],
+ SolarWinds:[['extra','Additional polling engine',/SolarWinds additional polling engine/],['browser','SQL Browser discovery',/SQL Server Browser/]],
+ SEPM:[['ha','Second manager sharing external SQL',/SEPM secondary/],['replication','Replication partner site (separate database)',/Peer SEPM/]],
+ OpenShift:[['provision','Machine provisioning paths',/22623/],['http','HTTP ingress alternative',/HTTP only where enabled/],['health','Ingress health checks',/1936/]],
+ NetBackup:[['media','Separate media server',/NetBackup media server/],['peer','Additional media server coordination',/Peer NetBackup media server/]],
+ 'Microsoft CA':[['web','CA Web Enrollment (IIS)',/CA Web Enrollment/],['rpc','Direct RPC enrollment on issuing CA',/RPC enrollment/]],
+ 'Microsoft IIS':[['http','HTTP listener (if enabled)',/HTTP listener/]],
+ 'Microsoft SQL Server':[['browser','SQL Browser discovery',/SQL Server Browser/]]
+};
+const optionsByFamily=new Map(),dbByFamily=new Map();
+function choiceSet(k){if(!optionsByFamily.has(k))optionsByFamily.set(k,new Set());return optionsByFamily.get(k)}
+function feature(k,id){return choiceSet(k).has(id)}
+function dbPlacement(k){return dbByFamily.get(k)||'local'}
+const sqlRef='https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/configure-a-windows-firewall-for-database-engine-access?view=sql-server-ver17',
+ wsusRef='https://learn.microsoft.com/en-us/windows-server/administration/windows-server-update-services/plan/plan-your-wsus-deployment',
+ sepRef='https://knowledge.broadcom.com/external/article/240358',
+ solarRef='https://documentation.solarwinds.com/en/success_center/orionplatform/content/system_requirements/solarwinds_platform_2024-4_system_requirements.htm',
+ caRef='https://learn.microsoft.com/en-us/windows-server/identity/ad-cs/certificate-authority-web-enrollment',
+ iisRef='https://learn.microsoft.com/en-us/iis/manage/configuring-security/how-to-set-up-ssl-on-iis';
+function applyVariants(k,paths){
+ if(k==='AAP'&&explorer==='vm')return paths; // the existing planner owns its actual role placements
+ return paths.filter(r=>(variantOptions[k]||[]).every(([id,,pattern])=>feature(k,id)||!pattern.test([r.source,r.destination,r.purpose,r.story,r.port].join(' '))));
+}
+function variantRows(k){
+ const result=[];
+ function add(source,destination,port,purpose,evidence,protocol='TCP'){
+  const r={id:'VAR-'+[k,source,destination,port,protocol].join('-').replace(/[^a-zA-Z0-9-]/g,'_'),source,destination,port:String(port),protocol,purpose,
+   story:'Deployment variant',impact:'May interrupt '+purpose,confidence:'Candidate',tenant_clearance:'Unknown',requirement:'Conditional',owner:'',source_zone:'',destination_zone:'',
+   evidence,evidence_scope:'Documented default or configured listener · verify local version and topology',remarks:'Only if separate hosts and selected listener. '+purpose};
+  profileUse.set(r,r.story);result.push(r);
+ }
+ if(k==='WSUS'&&dbPlacement(k)==='external')add('WSUS','WSUS SQL Server',1433,'Remote SQL default static listener; verify WSUS database host',sqlRef);
+ if(k==='SEPM'&&dbPlacement(k)==='external'){
+  add('SEPM','SEPM SQL Server',1433,'External SQL default static listener',sqlRef);
+  if(feature(k,'ha')){
+   add('SEPM secondary','SEPM SQL Server',1433,'Second manager sharing the same external SQL database','https://knowledge.broadcom.com/external/article/151394/prerequisites-for-installing-failover-se.html');
+   for(const id of ['H-004','H-005','H-014','H-015']){
+    const ref=publicById.get(id);add(ref.source,'SEPM secondary',ref.port,'SEP Client (Agent) · configured secondary manager in management server list',ref.evidence,ref.protocol);
+   }
+  }
+ }
+ if(k==='SolarWinds'){
+  add('SolarWinds main polling engine','Microsoft SQL Server',1433,'Main polling engine to separate SQL database',solarRef);
+  add('SolarWinds main polling engine','SQL Server Browser',1434,'Dynamic instance discovery only',solarRef,'UDP');
+ }
+ if(k==='Microsoft CA'&&feature(k,'rpc')){
+  const ref='https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements';
+  add('Certificate enrollment client','Microsoft CA Issuing CA',135,'RPC enrollment · endpoint mapper',ref);
+  add('Certificate enrollment client','Microsoft CA Issuing CA','49152-65535','RPC enrollment · modern Windows dynamic range only if not restricted',ref);
+ }
+ if(k==='Microsoft CA'&&feature(k,'web'))add('Certificate enrollment client','CA Web Enrollment',443,'HTTPS certificate enrollment when web role is enabled',caRef);
+ if(k==='Microsoft IIS'){
+  add('Web client','Microsoft IIS',443,'HTTPS web binding if configured',iisRef);
+  add('Web client','Microsoft IIS',80,'HTTP listener if enabled',iisRef);
+ }
+ if(k==='Microsoft SQL Server'){
+  add('SQL application client','Microsoft SQL Server',1433,'Remote default static SQL listener if configured',sqlRef);
+  add('SQL application client','SQL Server Browser',1434,'Only when instance discovery is used',sqlRef,'UDP');
+ }
+ return result;
+}
+function variantLabel(k){
+ const db=k==='WSUS'?(dbPlacement(k)==='external'?'External MS SQL':dbPlacement(k)==='local-sql'?'Local MS SQL':'Local WID'):k==='SEPM'?(dbPlacement(k)==='external'?'External MS SQL':'Bundled SQL Express'):'';
+ return [db,...(variantOptions[k]||[]).filter(([id])=>feature(k,id)&&!(k==='SEPM'&&id==='ha'&&dbPlacement(k)!=='external')).map(([,label])=>label)].filter(Boolean).join(' / ')||'Core reference';
+}
+function renderVariantControls(){
+ const box=$('variantPanel');box.replaceChildren();
+ box.hidden=!builtIn||!['single','plan'].includes(explorer);
+ if(box.hidden)return;
+ const families=explorer==='single'?[familyKey()]:[...planProducts];
+ for(const k of families){
+  const opts=variantOptions[k]||[],db=['WSUS','SEPM'].includes(k);
+  if(!opts.length&&!db)continue;
+  const group=e('details',undefined,'variantGroup');group.open=true;
+  group.append(e('summary',(explorer==='plan'?roleLabel(k)+' · ':'')+'Deployment options'));
+  if(db){
+   const label=e('label','Database placement'),sel=e('select');sel.setAttribute('aria-label',k+' database placement');sel.id=k.toLowerCase()+'DB';
+   for(const [value,caption] of [['local',k==='WSUS'?'Local Windows Internal Database (WID)':'Bundled SQL Express (14.3 RU1+)'],...(k==='WSUS'?[['local-sql','Local Microsoft SQL Server (no inter-VM DB rule)']]:[]),['external','External Microsoft SQL Server']]){const o=e('option',caption);o.value=value;sel.append(o)}
+   sel.value=dbPlacement(k);sel.onchange=()=>{dbByFamily.set(k,sel.value);if(sel.value==='local')choiceSet(k).delete('ha');renderFamily()};label.append(sel);group.append(label);
+  }
+  for(const [key,label] of opts){
+   const l=e('label'),cb=e('input');cb.type='checkbox';cb.checked=feature(k,key);cb.disabled=k==='SEPM'&&key==='ha'&&dbPlacement(k)!=='external';cb.setAttribute('data-variant',k+'-'+key);
+   cb.onchange=()=>{cb.checked?choiceSet(k).add(key):choiceSet(k).delete(key);renderFamily()};l.append(cb,e('span',label));group.append(l);
+  }
+  const clear=button('Clear optional roles',()=>{choiceSet(k).clear();renderFamily()});group.append(clear,e('small','Only enabled options enter the product and architecture firewall drafts. Listener alternatives still require local review.'));
+  box.append(group);
+ }
+}
+// The software graph is intentionally separate from directional port paths.
+let softwareActive=false,softwareQuery='';
+const softwareForExport=new WeakMap();
+const sw=[];
+function swAdd(product,role,component,type,condition,url,option='',version=''){sw.push({product,role,component,type,condition,url,option,version})}
+const aap24='https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_planning_guide/choosing_and_obtaining_a_red_hat_ansible_automation_platform_installer',
+ aap26='https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/pdf/containerized_installation/Red_Hat_Ansible_Automation_Platform-2.6-Containerized_installation-en-US.pdf#page=19',
+ gitRef='https://docs.gitlab.com/administration/sidekiq/',
+ cbRef='https://knowledge.broadcom.com/external/article/288020/what-ports-are-used-by-edr-server.html',
+ dynRef='https://docs.dynatrace.com/latest/adopt/glossary',
+ tenRef='https://docs.tenable.com/general-requirements/Content/security-center/software-requirements.htm',
+ ocRef='https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/architecture/architecture-installation',
+ nbRef='https://www.veritas.com/support/en_US/doc/150157642-165999184-0/v159573267-165999184',
+ nutRef='https://portal.nutanix.com/page/documents/details?targetId=Web-Console-Guide-Prism-v7_0%3Awc-performance-management-wc-c.html';
+for(const [version,ref] of [['24',aap24],['26',aap26]]){
+ swAdd('AAP','AAP application roles','RHEL','Host OS','Supported RHEL release for AAP '+version[0]+'.'+version[1],ref,'',version);
+ swAdd('AAP','AAP automation controller','PostgreSQL','Database','AAP '+version[0]+'.'+version[1]+' · confirm local or remote database placement',version==='24'?'https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_planning_guide/ref-network-ports-protocols_planning':ref,'',version);
+}
+swAdd('AAP','AAP containerised components','Podman','Container runtime','AAP 2.6 containerised on RHEL · not the OpenShift operator profile',aap26,'','26');
+swAdd('AAP','AAP application roles','Redis','Cache / messaging','AAP 2.6 · confirm Redis placement','https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/plan-assembly_network_ports_protocols','','26');
+for(const dep of ['PostgreSQL','Redis','Gitaly','Sidekiq'])swAdd('GitLab','GitLab',dep,'Bundled or distributed','Linux package · local sockets by default; check separate component placement',gitRef);
+for(const dep of ['PostgreSQL','Redis','RabbitMQ','Apache Solr','NGINX'])swAdd('Carbon Black','Carbon Black EDR server',dep,'Bundled service','EDR server service; check installed version and placement',cbRef);
+for(const dep of ['Apache Cassandra','Elasticsearch','NGINX','Dynatrace ActiveGate'])swAdd('Dynatrace','Dynatrace Managed node',dep,'Bundled service','Managed cluster node · check deployed release',dynRef);
+swAdd('ServiceNow','ServiceNow MID Server','Java (JRE)','Runtime','MID Server only; check compatible bundled or external JRE','https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB0719830');
+swAdd('Splunk','Splunk Enterprise','MongoDB / KV Store','Bundled service','Traditional Splunk Enterprise KV Store where enabled; not Kubernetes KVService','https://help.splunk.com/en/splunk-enterprise/splunk-operator-for-kubernetes-guide/3.3/deploy-kvservice');
+for(const dep of ['Apache HTTP Server','PHP'])swAdd('Tenable','Tenable Security Center',dep,'Web application component','Security Center only; check vendor advisories for bundled release','https://docs.tenable.com/security-center/best-practices/large-enterprise-deployment/Content/Security.htm');
+for(const dep of ['Java (JRE)','RHEL'])swAdd('Tenable','Tenable Security Center',dep,'Runtime / host OS','Check supported release and operating system',tenRef);
+swAdd('Nutanix','Nutanix Prism Element','Nutanix AOS / CVM','Platform service','Prism Element cluster context; verify software version and components',nutRef);
+swAdd('WSUS','WSUS','Microsoft IIS','Local web role','WSUS web services','https://learn.microsoft.com/en-us/Windows-server/administration/windows-server-update-services/deploy/2-configure-wsus');
+swAdd('WSUS','WSUS','Windows Server','Host OS','Supported Windows Server role',wsusRef);
+swAdd('WSUS','WSUS','Windows Internal Database (WID)','Local database','Selected if WID installed; no inter-VM SQL path',wsusRef,'local-db');
+swAdd('WSUS','WSUS','Microsoft SQL Server','Local database','Local SQL Server alternative; no inter-VM SQL path',wsusRef,'local-sql-db');
+swAdd('WSUS','WSUS','Microsoft SQL Server','External database','Selected external SQL database; confirm supported version and port',wsusRef,'external-db');
+swAdd('SEPM','SEPM','Apache Tomcat','Bundled component','Verify vendor-supplied Tomcat release; do not patch independently','https://knowledge.broadcom.com/external/article/230597');
+swAdd('SEPM','SEPM','Microsoft SQL Server','Bundled database','SQL Express in 14.3 RU1+; no inter-VM SQL path',sepRef,'local-db');
+swAdd('SEPM','SEPM','Microsoft SQL Server','External database','Remote database when configured; confirm SQL instance', 'https://knowledge.broadcom.com/external/article/151487','external-db');
+swAdd('SEPM','SEPM secondary','Microsoft ODBC Driver for SQL Server','Runtime','Only for external SQL failover profile; check supported driver release','https://knowledge.broadcom.com/external/article/151394/prerequisites-for-installing-failover-se.html','ha');
+swAdd('SolarWinds','SolarWinds Platform web role','Microsoft IIS','Web role','Check exact deployed web server role and platform version','https://documentation.solarwinds.com/en/success_center/orionplatform/content/orion_platform_scalability_engine_guidelines.htm');
+swAdd('SolarWinds','SolarWinds Platform','.NET Framework','Runtime','Platform 2024.4 reference; confirm version',solarRef);
+swAdd('SolarWinds','SolarWinds Platform','ASP.NET Core','Runtime','Platform 2024.4 reference; confirm version',solarRef);
+swAdd('SolarWinds','SolarWinds Platform','Microsoft SQL Server','External database','Platform 2024.4 reference; confirm current version',solarRef);
+for(const dep of ['RHCOS','CRI-O','kubelet','Ignition'])swAdd('OpenShift','OpenShift control plane',dep,'Host / runtime','4.20 control plane; worker OS options differ',ocRef);
+swAdd('OpenShift','OpenShift control plane','etcd','Cluster datastore','4.20 control plane','https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/architecture/architecture');
+swAdd('NetBackup','NetBackup primary server','NetBackup catalog database (NBDB)','Bundled database','NetBackup 10.4.0.1 catalog; do not assume external MS SQL',nbRef);
+swAdd('Microsoft CA','CA Web Enrollment','Microsoft IIS','Optional web role','Only if CA Web Enrollment role is deployed; not all CAs require IIS. If separate from CA, verify delegation and backend RPC paths.',caRef,'web');
+swAdd('Microsoft CA','Certification Authority','Windows Server','Host OS','AD CS role, including offline Root CA where applicable',caRef);
+swAdd('Microsoft IIS','IIS web server','Windows Server','Host OS','Installed web server role',iisRef);
+swAdd('Microsoft SQL Server','SQL database engine','Windows Server','Host OS','Windows reference profile only; Linux editions also exist',sqlRef);
+swAdd('Active Directory','AD DS domain controller','Windows Server','Host OS','Domain controller role','https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview');
+swAdd('Keycloak / SSO','Keycloak','Microsoft SQL Server','Supported database option','Supported database alternative; verify actual configured engine','https://www.keycloak.org/server/db','database-review');
+swAdd('Keycloak / SSO','Keycloak','PostgreSQL','Supported database option','Supported database alternative; verify actual configured engine','https://www.keycloak.org/server/db','database-review');
+swAdd('DNS','Windows DNS Server','Windows Server','Host OS','Microsoft DNS role only; other DNS implementations exist','https://learn.microsoft.com/en-us/windows-server/networking/dns/dns-top');
+function softwareDependencies(products,v=$('version').value,reverse=''){
+ return sw.filter(d=>(reverse?d.component===reverse||d.product===reverse:products.includes(d.product))&&(!d.version||d.version===v))
+ .map(d=>({...d,condition:((d.option==='database-review'?false:d.option==='local-db'?dbPlacement(d.product)==='local':d.option==='external-db'?dbPlacement(d.product)==='external':d.option==='local-sql-db'?dbPlacement(d.product)==='local-sql':!d.option||feature(d.product,d.option))?'Applicable reference · ':'Alternative not selected · ')+d.condition}));
+}
+function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm'?['AAP']:explorer==='pair'?[$('fromProduct').value,$('toProduct').value]:[...planProducts]}
+function renderSoftware(){
+ const panel=$('softwareList');panel.replaceChildren();
+ if(!builtIn)return;
+ const find=$('softwareFind'),options=[...new Set(sw.flatMap(d=>[d.component,d.product]))].sort();
+ const placeholder=e('option','Search all components / products');placeholder.value='';find.replaceChildren(placeholder);
+ for(const name of options){const o=e('option',name);o.value=name;find.append(o)}find.value=softwareQuery;
+ const deps=softwareDependencies(softwareScope(),$('version').value,softwareQuery);
+ panel.append(e('p',deps.length+' software relationships · reference only; no firewall ports are inferred. Confirm installed role and version.','muted'));
+ if(!deps.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
+ const exportBtn=button('Excel · software relationships',()=>{const rows=[];softwareForExport.set(rows,deps);exportDraft(rows,'Heimdall_Software_Dependencies.xlsx')});exportBtn.disabled=!deps.length;panel.append(exportBtn);
+ for(const d of deps){
+  const card=e('div',undefined,'softwareCard'),edge=e('div',undefined,'softwareEdge');
+  edge.append(e('span',roleLabel(d.product)+' · '+d.role),e('small','→ '+d.type+' →'),e('span',d.component));card.append(edge,e('p',d.condition));
+  const link=sourceLink(d.url,'Official evidence');if(link)card.append(link);
+  panel.append(card);
+ }
+}
+$('softwareFind').onchange=()=>{softwareQuery=$('softwareFind').value;renderSoftware()};
+$('softwareReset').onclick=()=>{softwareQuery='';renderSoftware()};
+
 function gitlabDBLabel(){return $('gitlabDB').value==='external'?'Separate PostgreSQL VM':'Bundled PostgreSQL · local socket'}
 function gitlabDBScope(r){return $('gitlabDB').value==='external'||![r.source,r.destination].includes('GitLab PostgreSQL')}
 function baseFamily(v=$('version').value,all=$('familyScope').value==='all',k=familyKey()){
@@ -658,15 +838,15 @@ function baseFamily(v=$('version').value,all=$('familyScope').value==='all',k=fa
   const functional=v==='24'?referencePaths(v,false)
     :records.filter(r=>(/^AAP /i.test(r.source)||/^AAP /i.test(r.destination))&&originalReference(r));
   functional.push(...functionalExtensions('AAP',v));
-  return all?[...functional,...referencePaths(v,true)]:functional;
+  return applyVariants(k,all?[...functional,...referencePaths(v,true)]:functional);
  }
  const p=familyPatterns[k];
  const matches=records.filter(r=>p.test(r.source)||p.test(r.destination));
  if(!builtIn)return matches;
- if(k==='AAP')return [...matches,...functionalExtensions('AAP',v)];
+ if(k==='AAP')return applyVariants(k,[...matches,...functionalExtensions('AAP',v)]);
  const base=all?matches.filter(originalReference):matches;
  const paths=[...base,...extraProductRows(k),...functionalExtensions(k,v)];
- return k==='GitLab'?paths.filter(gitlabDBScope):paths;
+ return applyVariants(k,[...(k==='GitLab'?paths.filter(gitlabDBScope):paths),...variantRows(k)]);
 }
 function familyData(v=$('version').value,all=$('familyScope').value==='all'){
  const rs=baseFamily(v,all);
@@ -694,7 +874,7 @@ function platformRows(rs,all,k){
  }
  return out;
 }
-function resetLayers(){if(!builtIn){collapsedGroups.clear();selectedPath='';graphZoom=1;}previousFamily=familyKey();savedChoices.delete(previousFamily);if(!builtIn){savedChoices.clear();$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
+function resetLayers(){if(!builtIn){collapsedGroups.clear();selectedPath='';graphZoom=1;}previousFamily=familyKey();savedChoices.delete(previousFamily);if(!builtIn){optionsByFamily.clear();dbByFamily.clear();softwareActive=false;softwareQuery='';savedChoices.clear();$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
 let previousFamily='',savedChoices=new Map();
 $('hostType').onchange=()=>{resetLayers();renderFamily()};
 function renderLayers(){
@@ -789,6 +969,7 @@ function planRows(){
   }
  }
  const unique=[...new Map(rows.map(r=>[r.id,r])).values()];
+ softwareForExport.set(unique,softwareDependencies(profile,v));
  for(const r of unique)profileOf.set(r,title);
  return unique;
 }
@@ -879,6 +1060,7 @@ function vmRows(v){
   }
  }
  vmReports.set(rows,{inventory,review,missing,version:v,extras:p.extras});
+ softwareForExport.set(rows,softwareDependencies(['AAP'],v));
  return rows;
 }
 function profileFile(index){
@@ -978,6 +1160,7 @@ function renderExplorer(){
  const gitlab=builtIn&&((single&&familyKey()==='GitLab')||(explorer==='plan'&&planProducts.has('GitLab')));
  $('gitlabDBPanel').hidden=!gitlab;
  if(gitlab)$('gitlabDBNote').textContent=$('gitlabDB').value==='bundled'?'Database is local; no separate database VM or database firewall rule. Remote Sidekiq to a TCP-enabled bundled DB needs local review. Other remote roles are conditional.':'Separate database VM candidate; confirm configured listener and remote roles.';
+ renderVariantControls();
  $('routeStrip').replaceChildren();
  if(single)return;
  for(const key of ['profileDownloads','layerPanel','hostType','familyScope'])$(key).hidden=true;
@@ -1026,15 +1209,21 @@ function visibleMapRows(rs){return rs.filter(r=>!collapsedGroups.has(mapGroup(r)
 $('mapSearch').oninput=()=>{selectedPath='';renderFamily()};
 $('clearMapSearch').onclick=()=>{$('mapSearch').value='';renderFamily()};
 function updateViewMode(){
+ const software=softwareActive&&builtIn;
+ $('softwarePanel').hidden=!software;$('mapTools').hidden=software;$('mapGroups').hidden=software;
+ $('familyRelations').hidden=software;
+ if(software)$('connectionDetail').hidden=true;
+ $('softwareView').hidden=!builtIn;$('softwareView').setAttribute('aria-pressed',String(software));
  const ports=$('mapMode').value==='ports';
- $('familyGraph').hidden=ports;$('zoomControls').hidden=ports;
+ $('familyGraph').hidden=ports||software;$('zoomControls').hidden=ports||software;
  fam.classList.toggle('pathsMode',ports);
  for(const [id,active] of [['pathsView',ports],['overviewView',!ports]]){
-  $(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active));
+  $(id).classList.toggle('active',active&&!software);$(id).setAttribute('aria-pressed',String(active&&!software));
  }
 }
-$('pathsView').onclick=()=>{$('mapMode').value='ports';updateViewMode()};
-$('overviewView').onclick=()=>{$('mapMode').value='overview';updateViewMode();syncMapZoom()};
+$('pathsView').onclick=()=>{softwareActive=false;$('mapMode').value='ports';updateViewMode()};
+$('overviewView').onclick=()=>{softwareActive=false;$('mapMode').value='overview';updateViewMode();syncMapZoom()};
+$('softwareView').onclick=()=>{softwareActive=true;renderSoftware();updateViewMode()};
 
 function syncMapZoom(svg=$('familyGraph').querySelector?.('svg')){
  if(!svg)return;
@@ -1064,7 +1253,7 @@ function selectPath(id){
 }
 let mapLabelById=new Map();
 function renderMapControls(rs,k){
- const scope=k+'|'+$('version').value+'|'+hostType()+'|'+builtIn+($('gitlabDBPanel').hidden?'':'|'+$('gitlabDB').value);
+ const scope=k+'|'+variantLabel(familyKey())+'|'+$('version').value+'|'+hostType()+'|'+builtIn+($('gitlabDBPanel').hidden?'':'|'+$('gitlabDB').value);
  if(scope!==groupScope){groupScope=scope;collapsedGroups.clear();selectedPath='';graphZoom=1;$('mapSearch').value='';}
  latestMapRows=rs;
  $('mapSearchCount').textContent=$('mapSearch').value.trim()?visibleMapRows(rs).length+' matching visible paths · Excel scope unchanged':'';
@@ -1307,12 +1496,12 @@ function drawOverview(rs,k){
  $('familyGraph').replaceChildren(svg);syncMapZoom(svg);updateViewMode();
 }
 
-function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();renderExplorer();
+function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();renderExplorer();renderSoftware();
 const multi=explorer!=='single',k=multi?'selected':familyKey(),rs=explorer==='vm'?vmRows($('version').value):multi?planRows():familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
-$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · paths are conditional where configured. Keep private data offline.';
+$('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes enabled topology options and listener alternatives. ':'')+'Public preview · paths are conditional where configured. Keep private data offline.';
 renderMapControls(rs,multi?explorer+'|'+$('fromProduct').value+'|'+$('toProduct').value+'|'+$('direction').value:k);
-if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);else if(k!=='AAP')$('familySummary').textContent+=' Shared component map · platform service paths grouped separately.';if(explorer==='single'&&k==='GitLab'&&builtIn)$('familySummary').textContent+=' · '+gitlabDBLabel();const visible=visibleMapRows(rs);drawOverview(visible,k);
-const list=$('familyRelations');const exportButton=button(multi?'Excel · plan':'Excel · view',()=>multi?exportDraft(rs,explorer==='vm'?'Heimdall_AAP_'+$('version').value+'_VM_Draft.xlsx':'Heimdall_Architecture_Draft.xlsx'):exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
+if(explorer==='vm')vmSummary(rs);else if(multi)routeSummary(rs);else if(k!=='AAP')$('familySummary').textContent+=' Shared component map · platform service paths grouped separately.';if(explorer==='single'&&k==='GitLab'&&builtIn)$('familySummary').textContent+=' · '+gitlabDBLabel();if(builtIn&&explorer==='single')$('familySummary').textContent+=' · '+variantLabel(k);const visible=visibleMapRows(rs);drawOverview(visible,k);
+const list=$('familyRelations');const exportButton=button(multi?'Excel · plan':'Excel · view',()=>multi?exportDraft(rs,explorer==='vm'?'Heimdall_AAP_'+$('version').value+'_VM_Draft.xlsx':'Heimdall_Architecture_Draft.xlsx'):exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length&&!(builtIn&&explorer==='single'&&softwareDependencies([familyKey()]).length);exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
 if(rs.length&&!visible.length)list.append(e('p','No visible paths. Expand a group or clear the search.','muted'));
 if(!rs.length&&multi)return;
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
@@ -1353,22 +1542,24 @@ function sheet(rows,widths,filter=true,inputs=[]){return '<?xml version="1.0" en
 function zipStored(files){const enc=new TextEncoder(),chunks=[],central=[];let off=0,clen=0;function buf(n){return new Uint8Array(n)}function w16(b,o,v){new DataView(b.buffer).setUint16(o,v,true)}function w32(b,o,v){new DataView(b.buffer).setUint32(o,v>>>0,true)}function crc(b){let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0}for(const [path,txt] of Object.entries(files)){const n=enc.encode(path),b=enc.encode(txt),sum=crc(b),l=buf(30),c=buf(46);w32(l,0,0x04034b50);w16(l,4,20);w32(l,14,sum);w32(l,18,b.length);w32(l,22,b.length);w16(l,26,n.length);w32(c,0,0x02014b50);w16(c,4,20);w16(c,6,20);w32(c,16,sum);w32(c,20,b.length);w32(c,24,b.length);w16(c,28,n.length);w32(c,42,off);chunks.push(l,n,b);central.push(c,n);off+=l.length+n.length+b.length;clen+=c.length+n.length}const end=buf(22),count=Object.keys(files).length;w32(end,0,0x06054b50);w16(end,8,count);w16(end,10,count);w32(end,12,clen);w32(end,16,off);return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 function aapScope(){return builtIn&&$('familySelect').value==='AAP'}
 function tagProfile(v,all){
- return familyData(v,all||$('familyScope').value==='all').map(r=>{
+ const tagged=familyData(v,all||$('familyScope').value==='all').map(r=>{
   const copy={...r};
-  profileOf.set(copy,aapScope()?profileNames[v]:familyKey()+' · '+hostType()+(familyKey()==='GitLab'?' · '+gitlabDBLabel():''));
+  profileOf.set(copy,aapScope()?profileNames[v]:familyKey()+' · '+hostType()+(familyKey()==='GitLab'?' · '+gitlabDBLabel():'')+' · '+variantLabel(familyKey()));
   for(const map of [profileUse,inheritedReference,layerByRow])if(map.has(r))map.set(copy,map.get(r));
   return copy;
  });
+ softwareForExport.set(tagged,softwareDependencies([familyKey()],v));return tagged;
 }
 $('allProfile').onclick=()=>{if(builtIn){
  const slug=aapScope()?'AAP_'+$('version').value:familyKey().replaceAll(' ','_')+'_'+hostType().replaceAll(' ','_');
  exportDraft(tagProfile($('version').value,true),'Heimdall_'+slug+'_All_Draft.xlsx')
 }};
-$('bothProfiles').onclick=()=>{if(aapScope())exportDraft(['24','26'].flatMap(v=>tagProfile(v,true)),'Heimdall_AAP_Both_Draft.xlsx')};
+$('bothProfiles').onclick=()=>{if(aapScope()){const rows=['24','26'].flatMap(v=>tagProfile(v,true));softwareForExport.set(rows,['24','26'].flatMap(v=>softwareDependencies(['AAP'],v)));exportDraft(rows,'Heimdall_AAP_Both_Draft.xlsx')}};
 function planningGroups(rs){const groups=new Map();for(const r of rs){for(const p of r.protocol==='TCP/UDP'?['TCP','UDP']:[r.protocol]){const k=JSON.stringify([profileOf.get(r),r.source,r.destination,r.source_zone,r.destination_zone,r.port,p]);if(!groups.has(k))groups.set(k,{p,records:[]});groups.get(k).records.push(r)}}return [...groups.values()]}
 function workbook(rs){
 const master=[['Source','Destination','Port','Protocol','Reason','Use Case']];
 const report=vmReports.get(rs);
+const software=softwareForExport.get(rs)||[];
 const profiled=rs.some(r=>profileOf.has(r));
 const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=(profileOf.has(r)?profileOf.get(r).split(' · ')[0]+' ':'')+rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');if(profiled)master.push([roleLabel(r.source),roleLabel(r.destination),r.port,p,profileOf.get(r)+' · Draft / '+req+' · '+[...new Set(rr.map(purposeLabel))].join(' / '),[...new Set(rr.flatMap(labelsFor))].join(' / ')]);
 pm.push([rid,roleLabel(r.source),'',roleLabel(r.destination),'',r.port,p,[...new Set(rr.map(purposeLabel))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,roleLabel(x.source),x.source_zone,roleLabel(x.destination),x.destination_zone,x.port,p,purposeLabel(x),x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
@@ -1377,14 +1568,15 @@ if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Co
 if(rs.some(r=>profileOf.get(r)?.includes('Bundled PostgreSQL')))instructions.push(['GitLab database','Bundled PostgreSQL on the GitLab host uses a local socket by default. Separate database paths and VM baseline excluded. If an external component uses a TCP-enabled bundled database, confirm target and port separately. Other remote GitLab roles remain conditional. https://docs.gitlab.com/administration/package_information/defaults/']);
 if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
 if(report)instructions.push(['VM scope',profileNames[report.version]+' · '+(report.extras?'Includes additional candidates':'Standard paths only')+'. Integrations excluded. Confirm replica pairs, placement, agents and local routing. Unassigned roles: '+(report.missing.join(', ')||'none')]);
-const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(report?[5,6].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join(''):'')+'</Types>';
+if(software.length)instructions.push(['Software Dependencies','Separate evidence-backed reference relationships, not firewall rules. Optional roles and version applicability must be confirmed; no private installed inventory.']);
+const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+(profiled?'<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(software.length?'<Override PartName="/xl/worksheets/sheet7.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>':'')+(report?[5,6].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join(''):'')+'</Types>';
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const ns='http://schemas.openxmlformats.org/package/2006/relationships';
 const styles='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF142B38"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
+return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(software.length?'<sheet name="Software Dependencies" sheetId="7" r:id="rId8"/>':'')+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(software.length?'<Relationship Id="rId8" Type="'+rel+'worksheet" Target="worksheets/sheet7.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(software.length?{'xl/worksheets/sheet7.xml':sheet([['Product','Role','Software / service','Relationship','Applicability','Evidence'],...software.map(d=>[roleLabel(d.product),d.role,d.component,d.type,d.condition,d.url])],[22,32,30,26,60,65])}:{}),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
 $('selectVisible').onclick=()=>{selected(true).forEach(r=>chosen.add(r.id));redraw()};
 $('clearSelection').onclick=()=>{chosen.clear();redraw()};
-function exportDraft(rs,filename){if(!rs.length)return;const url=URL.createObjectURL(workbook(rs)),a=e('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback('Draft Excel exported for '+rs.length+' catalogue connections. Confirm applicability and fill IPs locally before submitting.')}
+function exportDraft(rs,filename){if(!rs.length&&!softwareForExport.get(rs)?.length)return;const url=URL.createObjectURL(workbook(rs)),a=e('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback(rs.length?'Draft Excel exported for '+rs.length+' catalogue connections. Confirm applicability and fill IPs locally before submitting.':'Software relationship workbook exported. No firewall rules included.')}
 $('draft').onclick=()=>exportDraft(records.filter(r=>chosen.has(r.id)),'Heimdall_Draft_Firewall_Matrix.xlsx');
 $('draftAll').onclick=()=>exportDraft(records,'Heimdall_All_Rules_Draft_Firewall_Matrix.xlsx');
 updateChosen();

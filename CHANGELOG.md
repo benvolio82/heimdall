@@ -1,5 +1,12 @@
 # Changelog
 
+## Deployment profiles and software dependencies (staged)
+- Add independent opt-in topology controls for the 13 established product families, including WSUS database placement and SEPM database, same-site peer and replication choices. Product and Architecture exports respect selected options even in all-port mode; existing AAP VM placement planner retains its own role controls.
+- Add generic Microsoft IIS, Microsoft CA (AD CS), Microsoft SQL Server, Active Directory and DNS product reference views. These are initial reference views, not complete vendor architectures.
+- New Software dependencies view and reverse component search; evidence, role, conditional applicability and separate Excel worksheet. A local or bundled component never generates a firewall rule. Keycloak database alternatives are software-only references pending a full product profile.
+- Preserve the 104 catalogue entries, candidate-only status and offline export boundary. No installed versions, private topology or confirmed CVE applicability.
+- Local core regression and independent XLSX parsing pass; GitHub Actions browser validation required because the local Chromium binary is unavailable.
+
 ## Standard product and agent names (staged)
 - Show Veritas NetBackup in product selectors and role labels; identify Splunk Universal Forwarder, Carbon Black EDR Sensor, SEP Client, Nessus Agent, Dynatrace OneAgent and NetBackup Client explicitly on documented agent paths.
 - Keep logical VM identity, catalogue, port direction and rule IDs unchanged. Draft Excel identifies agents in Purpose and uses human-readable NetBackup role labels. No new port records.
