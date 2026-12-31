@@ -1,5 +1,11 @@
 # Changelog
 
+## Product platform overlays (staged)
+- Extend optional services, VM focus, all-candidate diagrams and six-column Master Matrix exports to 12 additional families. Preserve separate product choices and exclude self-management overlays.
+- Add Git client, Runner registry and Carbon Black EDR cluster paths. Keep version-specific AAP exports separate.
+- Assume separate roles. RHEL profiles include hypothetical agent paths only. Windows profiles use WSUS. ServiceNow MID and NetBackup have switchable baselines. Nutanix and OpenShift use protocol defaults only. Check support, co-location, actual listeners and role ownership before requesting rules.
+- Reference profiles supplement the generic register. Custom replacement packs retain their own data.
+
 ## Architecture workspace (staged)
 - Start on the map with collapsible filters. Choose AAP 2.4 RPM on separate VMs or 2.6 containerised. The generic register and impact explorer remain independent of the versioned reference maps.
 - Export the current view, all modelled candidates for one profile or both profiles together. Master Matrix uses the six use-case template fields. Profile-specific IDs separate identical paths. Check installer access, peer direction and alternatives before submission.

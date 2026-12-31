@@ -183,6 +183,21 @@ try{
    }
  }
  console.log('PASS 13 families at 320, 390, 768 and 1360 px, 212 AAP paths including alternatives, draft gates');
+ // Exercise each whole-product map with real control events and saved files.
+ for(const k of await evaluate('Object.keys(deployments)')){
+   await evaluate(`$('familySelect').value=${JSON.stringify(k)};$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('mapMode').value='overview';$('mapMode').onchange();showControls(true)`);
+   await verifyPaths();await verifyOverview();
+   assert(await evaluate("!$('profileDownloads').hidden&&$('bothProfiles').hidden"));
+   const filename='Heimdall_'+k.replaceAll(' ','_')+'_'+(await evaluate('hostType()')).replaceAll(' ','_')+'_All_Draft.xlsx';
+   await evaluate("$('familyScope').value='deployment';$('familyScope').onchange();$('vmRole').selectedIndex=1;$('layerView').value='platform';$('vmRole').onchange();$('familyOptions').querySelector('input:not(:checked)').click()");
+   assert(await evaluate("familyData().length>0&&familyData().every(r=>inheritedReference.has(r))"));
+   await evaluate("$('allProfile').click()");
+   await until(async()=> (await readdir(tmp)).includes(filename));
+   const contents=(await readFile(join(tmp,filename))).toString('utf8');
+   assert(contents.includes('Master Matrix')&&contents.includes(k+' · ')&&contents.includes('Engineering Detail'));
+   if(k==='GitLab')assert(contents.includes('H-061')&&contents.includes('H-028@GitLab Runner'));
+ }
+ console.log('PASS 12 additional product overlays, labelled all-path diagrams and whole-profile XLSX downloads from filtered views');
  await evaluate("$('backup').click()");
  const packPath=join(tmp,'Heimdall_knowledge_pack.json');
  const pack=await until(async()=>JSON.parse(await readFile(packPath,'utf8')));
@@ -195,7 +210,7 @@ try{
    const original=window.confirm;
    try{window.confirm=()=>true;await $('file').onchange()}finally{window.confirm=original}
  })()`);
- assert(await evaluate("$('version').hidden&&$('aapDownloads').hidden"));
+ assert(await evaluate("$('version').hidden&&$('profileDownloads').hidden"));
  assert.equal(await evaluate("records[0].id"),catalogue.at(-1).id);
  await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'))");
  assert.equal(await evaluate("familyData().length"),20);

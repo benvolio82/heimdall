@@ -198,3 +198,36 @@ for(const key of ['rpm','container','both']){
  if(process.env.PROFILE_DIR)fs.writeFileSync(process.env.PROFILE_DIR+'/'+key+'.xlsx',buf);
  console.log(key,run('planningGroups('+key+').length'),'draft matrix rows');
 }
+
+for(const k of run('Object.keys(deployments)')){
+ run("$('familySelect').value="+JSON.stringify(k)+";$('familyScope').value='all';renderFamily()");
+ assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length"),k);
+ assert(run("familyData().every(r=>r.evidence.startsWith('https://')&&!eligible(r))"),k);
+ assert(run("familyData().filter(r=>inheritedReference.has(r)).every(r=>r.source!==r.destination&&r.requirement==='Conditional')"),k);
+ const count=run('planningGroups(familyData()).length');
+ const n=run('familyData().filter(r=>inheritedReference.has(r)).length');
+ assert(n>0,k);
+ run("$('familyScope').value='deployment';$('vmRole').value=rolesFor(baseFamily())[0];$('layerView').value='platform';renderFamily()");
+ assert.equal(run('familyData().length'),0,k);
+ assert.equal(run("planningGroups(tagProfile('26',true)).length"),count,k);
+ const buf=new Uint8Array(await run("workbook(tagProfile('26',true))").arrayBuffer());
+ assert(new TextDecoder().decode(buf).includes('Master Matrix'));
+ if(process.env.PROFILE_DIR)fs.writeFileSync(process.env.PROFILE_DIR+'/'+k+'.xlsx',buf);
+ console.log(k,run('hostType()'),n,'platform paths',count,'matrix rows');
+}
+run("$('familySelect').value='GitLab';$('familyScope').value='all';renderFamily()");
+assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='GitLab'&&r.port==='443')"));
+assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===2"));
+assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='RHEL Apache-backed repository')"));
+run("$('familySelect').value='Carbon Black';renderFamily()");
+assert(run("familyData().some(r=>r.source.endsWith('minion')&&r.destination.endsWith('primary')&&r.port==='5002')"));
+assert(!run("familyData().some(r=>r.source.endsWith('primary')&&r.port==='5002')"));
+run("$('familySelect').value='Dynatrace';renderFamily()");
+assert(run("familyData().filter(r=>r.port==='9999').length===1"));
+assert(!run("familyData().some(r=>r.source==='Dynatrace OneAgent'&&inheritedReference.has(r))"));
+run("$('familySelect').value='ServiceNow';renderFamily()");
+assert(run("familyData().some(r=>r.destination==='WSUS')&&!familyData().some(r=>r.destination.includes('repository'))"));
+run("$('hostType').value='RHEL';$('hostType').onchange()");
+assert(run("!familyData().some(r=>r.destination==='WSUS')&&familyData().some(r=>r.destination.includes('repository'))"));
+run("builtIn=false;records=[];resetLayers();renderFamily()");
+assert.equal(run("familyData().length"),0);
