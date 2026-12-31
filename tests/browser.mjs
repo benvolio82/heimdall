@@ -82,7 +82,7 @@ try{
  assert(scopedXml.includes('H-028@AAP PostgreSQL')&&scopedXml.includes('H-054')&&!scopedXml.includes('>H-001</t>'));
  assert(scopedXml.includes('DRAFT — not approved')&&scopedXml.includes('VM Creation'));
  const verifyPaths=async()=>{
-   assert(await evaluate(`JSON.stringify([...document.querySelectorAll('.family-rel')].map(row=>[...row.children].slice(0,3).map(c=>c.textContent).join('|')).sort())===JSON.stringify(familyData().map(r=>[r.source,r.port+' / '+r.protocol,r.destination].join('|')).sort())`));
+   assert(await evaluate(`JSON.stringify([...document.querySelectorAll('.family-rel')].map(row=>[...row.children].slice(0,3).map(c=>c.textContent).join('|')).sort())===JSON.stringify(familyData().map(r=>[endpointLabel(r,'source'),r.port+' / '+r.protocol,endpointLabel(r,'destination')].join('|')).sort())`));
    assert(await evaluate("Array.from(document.querySelectorAll('.flow-port')).every(e=>e.offsetWidth>0&&e.scrollWidth<=e.clientWidth+1)"));
  };
  const verifyOverview=async()=>{
@@ -94,7 +94,7 @@ try{
      const displayed=labels.flatMap((l,i)=>Array(+l.dataset.count).fill(l.textContent)).sort();
      const expected=familyData().map(r=>r.port+' / '+r.protocol).sort();
      const directions=edges.flatMap(e=>e.querySelector('title').textContent.split('\\n')).sort();
-     const paths=familyData().map(r=>r.source+' → '+r.destination+' · '+r.port+' / '+r.protocol+' · '+r.purpose).sort();
+     const paths=familyData().map(r=>endpointLabel(r,'source')+' → '+endpointLabel(r,'destination')+' · '+r.port+' / '+r.protocol+' · '+r.purpose).sort();
      return {visible:labels.every(n=>n.getBoundingClientRect().width>0),overlap,
        ports:JSON.stringify(displayed)===JSON.stringify(expected),directions:JSON.stringify(paths)===JSON.stringify(directions),
        onePerArrow:labels.length===edges.length};
@@ -203,6 +203,14 @@ try{
  assert(await evaluate("familyData().every(r=>![r.source,r.destination].includes('GitLab PostgreSQL'))"));
  console.log('PASS bundled vs separate GitLab database profile, inclusive export scope and topology');
  console.log('PASS shared component topology for all 12 non-AAP product families');
+ for(const [family,label] of [['Splunk','Splunk Universal Forwarder (Agent)'],['Carbon Black','Carbon Black EDR Sensor (Agent)'],['SEPM','SEP Client (Agent)'],['Tenable','Nessus Agent'],['Dynatrace','Dynatrace OneAgent (Agent)'],['NetBackup','Veritas NetBackup Client (Agent)']]){
+   await evaluate(`$('familySelect').value=${JSON.stringify(family)};$('familySelect').onchange();$('familyScope').value='product';$('familyScope').onchange();$('overviewView').click()`);
+   assert(await evaluate(`$('familyGraph').textContent.includes(${JSON.stringify(label)})&&$('familyRelations').textContent.includes(${JSON.stringify(label)})`),family+' agent labels');
+   await verifyOverview();
+ }
+ assert(await evaluate("$('familySelect').selectedOptions[0].text==='Veritas NetBackup'&&$('profileTitle').textContent.includes('Veritas NetBackup')"));
+ console.log('PASS six agent names in functional map and path list, Veritas NetBackup selection');
+
  console.log('PASS 13 families at 320, 390, 768 and 1360 px, 213 AAP paths including alternatives, draft gates');
  // Exercise each whole-product map with real control events and saved files.
  for(const k of await evaluate('Object.keys(deployments)')){
