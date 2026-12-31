@@ -154,6 +154,8 @@ run("$('familyScope').value='deployment';enabledBaseline.add('H-028');renderFami
 assert.equal(run('familyData().length'),productCount+8);
 assert(run("familyData().some(r=>r.source==='AAP PostgreSQL'&&r.destination==='RHEL Apache-backed repository'&&r.port==='443')"));
 assert.equal(run('familyData().filter(eligible).length'),0);
+assert(run("familyData().filter(r=>r.id.includes('@')).every(r=>!useCases(r).includes('Unclassified (local)'))"));
+assert.equal(run("useCases({...familyData().find(r=>r.id.includes('@'))})[0]"),'Unclassified (local)');
 run("$('familySelect').value='Dynatrace';renderFamily()");
 assert.equal(run('familyData().length'),2);
 console.log('PASS: family selection, scoped baseline inheritance, direction and eligibility');

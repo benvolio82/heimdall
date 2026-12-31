@@ -80,7 +80,7 @@ try{
  await until(async()=> (await readdir(tmp)).includes(productFilename));
  const scopedXml=(await readFile(join(tmp,productFilename))).toString('utf8');
  assert(scopedXml.includes('H-028@AAP PostgreSQL')&&scopedXml.includes('H-054')&&!scopedXml.includes('>H-001</t>'));
- assert(scopedXml.includes('DRAFT')&&scopedXml.includes('Candidate'));
+ assert(scopedXml.includes('DRAFT — not approved')&&scopedXml.includes('VM Creation'));
  await evaluate("[...document.querySelectorAll('#familyGraph svg text')].find(n=>n.textContent==='RHEL Apache-backed repository').dispatchEvent(new MouseEvent('click'))");
  assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
  for(const family of ['Carbon Black','Dynatrace','ServiceNow','GitLab']){
