@@ -81,15 +81,25 @@ try{
  const scopedXml=(await readFile(join(tmp,productFilename))).toString('utf8');
  assert(scopedXml.includes('H-028@AAP PostgreSQL')&&scopedXml.includes('H-054')&&!scopedXml.includes('>H-001</t>'));
  assert(scopedXml.includes('DRAFT — not approved')&&scopedXml.includes('VM Creation'));
+ const verifyPaths=async()=>{
+   assert(await evaluate(`JSON.stringify([...document.querySelectorAll('.family-rel')].map(row=>[...row.children].slice(0,3).map(c=>c.textContent).join('|')).sort())===JSON.stringify(familyData().map(r=>[r.source,r.port+' / '+r.protocol,r.destination].join('|')).sort())`));
+   assert(await evaluate("Array.from(document.querySelectorAll('.flow-port')).every(e=>e.offsetWidth>0&&e.scrollWidth<=e.clientWidth+1)"));
+ };
+ await verifyPaths();
+ await evaluate("$('mapMode').value='overview';$('mapMode').dispatchEvent(new Event('change'))");
+ assert(await evaluate("$('familyGraph').offsetHeight>0"));
  await evaluate("[...document.querySelectorAll('#familyGraph svg text')].find(n=>n.textContent==='RHEL Apache-backed repository').dispatchEvent(new MouseEvent('click'))");
  assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
- for(const family of ['Carbon Black','Dynatrace','ServiceNow','GitLab']){
+ for(const family of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
    await evaluate("document.querySelector('#familySelect').value="+JSON.stringify(family)+";document.querySelector('#familySelect').dispatchEvent(new Event('change'))");
-   assert(await evaluate("familyData().length>0"));
+   assert(await evaluate("familyData().length>0"));await verifyPaths();
    assert(await evaluate("document.querySelectorAll('#familyGraph svg rect').length>1"));
  }
  await evaluate("document.querySelector('#familySelect').value='AAP';document.querySelector('#familySelect').dispatchEvent(new Event('change'));document.querySelector('#familyScope').value='product';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await evaluate("$('mapMode').value='ports';$('mapMode').dispatchEvent(new Event('change'))");
+ await verifyPaths();
+ assert(await evaluate("$('familyGraph').hidden"));
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
  assert(await evaluate("document.querySelector('#draftAll').getBoundingClientRect().width>0"));
  assert(await evaluate("getComputedStyle(document.querySelector('#graph')).display==='none'"));
@@ -112,6 +122,41 @@ try{
  await evaluate("document.querySelector('#details .diag-more summary').click()");
  assert(await evaluate("document.querySelector('#details .diag-more').open"));
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Diagnosis mobile overflow');
+ // Exercise actual controls with every optional baseline enabled as a stress fixture.
+ await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'));$('familyScope').value='deployment';$('familyScope').dispatchEvent(new Event('change'));for(let i=0;i<12;i++)$('familyOptions').querySelector('input:not(:checked)')?.click()");
+ assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),116);
+ assert.equal(await evaluate("familyData().filter(eligible).length"),0);
+ for(const width of [320,390,768,1360]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+   for(const name of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
+     await evaluate("$('familySelect').value="+JSON.stringify(name)+";$('familySelect').dispatchEvent(new Event('change'))");
+     await verifyPaths();
+     assert(await evaluate(`Array.from(document.querySelectorAll('.family-rel')).every(row=>{
+       const [from,port,to]=Array.from(row.children).slice(0,3).map(n=>n.getBoundingClientRect());
+       return row.scrollWidth<=row.clientWidth+1 && (innerWidth<=740 ?
+         from.bottom<=port.top && port.bottom<=to.top :
+         from.right<=port.left && port.right<=to.left);
+     })`),name+' path overlap at '+width);
+   }
+ }
+ console.log('PASS 13 families at 320, 390, 768 and 1360 px, 116 AAP paths including alternatives, draft gates');
+ await evaluate("$('backup').click()");
+ const packPath=join(tmp,'Heimdall_knowledge_pack.json');
+ const pack=await until(async()=>JSON.parse(await readFile(packPath,'utf8')));
+ assert.equal(pack.connections.length,catalogue.length);
+ assert.deepEqual(pack.connections.map(r=>r.id),catalogue.map(r=>r.id));
+ await evaluate(`(async()=>{
+   const transfer=new DataTransfer();
+   transfer.items.add(new File([JSON.stringify({schema_version:1,connections:[...records].reverse()})],'roundtrip.json',{type:'application/json'}));
+   $('file').files=transfer.files;
+   const original=window.confirm;
+   try{window.confirm=()=>true;await $('file').onchange()}finally{window.confirm=original}
+ })()`);
+ assert.equal(await evaluate("records[0].id"),catalogue.at(-1).id);
+ await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'))");
+ assert.equal(await evaluate("familyData().length"),20);
+ await verifyPaths();
+ console.log('PASS JSON backup, browser pack replacement, stale baseline reset');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
 }finally{if(ws)ws.close();child.kill();await sleep(300);await rm(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100})}
