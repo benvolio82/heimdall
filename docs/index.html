@@ -62,6 +62,26 @@ header{padding:8px 16px}header h1{font-size:18px}header div small{display:none}m
 #familyRelations{max-height:55vh;overflow:auto}
 #familyGraph{max-height:78vh}
 @media(max-width:1050px){#controls{width:100%;max-height:44vh}#workspace .topActions strong{font-size:13px}}
+#mapTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+#mapTools button,#mapGroups button{padding:5px 8px;font-size:12px}
+#mapTools select{min-width:0;max-width:100%;flex:1 1 220px;padding:6px;font-size:13px}
+#mapGroups{margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
+#mapGroups summary{cursor:pointer;font-size:13px;font-weight:600}
+#groupButtons{display:flex;gap:5px;flex-wrap:wrap;max-height:180px;overflow:auto;margin-top:8px}
+#mapGroups button[aria-pressed="false"]{background:#e6ebed;color:#52636b}
+#mapGroups button[aria-pressed="true"]{border-color:#91c2b9;background:#e8f6f2}
+#familyGraph{border:1px solid var(--line);border-radius:8px;cursor:grab;overscroll-behavior:contain;scrollbar-gutter:stable}
+#familyGraph svg{max-width:none;margin:4px 0;user-select:none}
+#familyGraph.dragging{cursor:grabbing}
+#familyGraph .map-port{cursor:pointer}
+#familyGraph .path-muted,#familyGraph .label-muted{opacity:.19}
+#familyGraph .path-selected{stroke:#b24c08;stroke-width:3.8}
+#familyGraph .label-selected{fill:#9b3c00;font-weight:800;text-decoration:underline}
+#familyGraph .bg-selected{fill:#fff0d9;stroke:#b24c08;stroke-width:2}
+#connectionDetail{background:#fff5e5;border:1px solid #e6cba3;border-radius:7px;padding:8px;font-size:13px;overflow-wrap:anywhere;margin-bottom:6px}
+.family-rel.path-selected{background:#fff0d9;border-left-color:#b24c08}
+.family-rel .flow-port{cursor:pointer}
+@media(max-width:740px){#mapTools button{padding:7px 8px}#familyGraph{max-height:65vh}}
 </style></head><body>
 <header><div><h1>HEIMDALL</h1><small>Infrastructure dependency intelligence</small></div><small>v2 preview · deployment intelligence</small></header>
 <main><div class="bar"><div><strong id="packName">Public reference catalogue (preview)</strong><div class="muted">Generic product knowledge only. Vendor references describe conditional defaults, not approval. Export JSON to retain local changes.</div></div><div class="actions"><button id="template">CSV template</button><button id="import">Open CSV / JSON</button><button id="merge">Append submissions</button><button id="backup">Export JSON</button><button id="newPack">New empty pack</button><button class="primary" id="add">+ Connection</button><input type="file" id="file" accept=".csv,.json" hidden></div></div>
@@ -251,7 +271,9 @@ fam.innerHTML=`<div class="topActions"><button id="toggleControls" aria-controls
 <select id="layerView" aria-label="Included layers"><option value="combined">Functional + platform</option><option value="platform">Platform only</option></select>
 <select id="vmRole" aria-label="Inspect VM role"></select>
 <div id="familyOptions"></div><button id="clearLayers">Reset services and filters</button></div></aside>
-<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="familyGraph" style="overflow:auto"></div><div id="familyRelations"></div></div></div>
+<div class="mapBody"><div id="familySummary" class="muted" aria-live="polite"></div><div id="mapTools" aria-label="Map navigation"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit width</button><button id="resetMap">Reset view</button><span id="zoomLabel" class="muted" aria-live="polite"></span><select id="connectionSelect" aria-label="Highlight connection"></select><button id="clearHighlight">Clear highlight</button></div>
+<details id="mapGroups"><summary id="groupSummary">Component groups</summary><div class="actions"><button id="collapseGroups">Collapse all</button><button id="expandGroups">Expand all</button></div><div id="groupButtons"></div><small>Groups change the diagram and connection list only. Excel retains the selected product scope.</small></details>
+<div id="connectionDetail" hidden aria-live="polite"></div><div id="familyGraph" style="overflow:auto" tabindex="0" aria-label="Scrollable network diagram. Drag to pan or use arrow keys."></div><div id="familyRelations"></div></div></div>
 `;
 document.querySelector('main').insertBefore(fam,document.querySelector('.bar'));
 function showControls(on){
@@ -554,7 +576,7 @@ function familyData(v=$('version').value,all=$('familyScope').value==='all'){
  }
  return out;
 }
-function resetLayers(){previousFamily=familyKey();savedChoices.delete(previousFamily);if(!builtIn){savedChoices.clear();$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
+function resetLayers(){if(!builtIn){collapsedGroups.clear();selectedPath='';graphZoom=1;}previousFamily=familyKey();savedChoices.delete(previousFamily);if(!builtIn){savedChoices.clear();$('version').value='26';$('familyScope').value='product'}enabledBaseline.clear();$('vmRole').value='';$('layerView').value='combined'}
 let previousFamily='',savedChoices=new Map();
 $('hostType').onchange=()=>{resetLayers();renderFamily()};
 function renderLayers(){
@@ -594,6 +616,81 @@ function renderLayers(){
   options.append(d);
  }
 }
+// Visualization state is independent of planning and workbook selection.
+let graphZoom=1,selectedPath='',groupScope='',collapsedGroups=new Set(),latestMapRows=[];
+function mapGroup(r){
+ if(inheritedReference.has(r))return 'Platform · '+layerByRow.get(r);
+ if(profileUse.has(r))return 'Functional · '+profileUse.get(r);
+ return 'Functional · '+r.source;
+}
+function visibleMapRows(rs){return rs.filter(r=>!collapsedGroups.has(mapGroup(r)))}
+function syncMapZoom(svg=$('familyGraph').querySelector?.('svg')){
+ if(!svg)return;
+ const graph=$('familyGraph'),base=Math.max(780,Math.min(1200,graph.clientWidth||1080));
+ svg.style.width=Math.round(base*graphZoom)+'px';svg.style.minWidth='0';
+ $('zoomLabel').textContent=Math.round(graphZoom*100)+'%';
+}
+function changeZoom(next){
+ const graph=$('familyGraph'),before=graphZoom;
+ graphZoom=Math.max(.2,Math.min(2.5,next));
+ const x=graph.scrollLeft||0,y=graph.scrollTop||0;
+ syncMapZoom();graph.scrollLeft=x*graphZoom/before;graph.scrollTop=y*graphZoom/before;
+}
+function selectPath(id){
+ const r=latestMapRows.find(x=>x.id===id);selectedPath=r?.id||'';
+ if(r)collapsedGroups.delete(mapGroup(r));
+ renderFamily();
+ if(r&&$('mapMode').value==='overview'){
+  const el=mapLabelById.get(id),graph=$('familyGraph');
+  if(el?.getBoundingClientRect){
+   const a=el.getBoundingClientRect(),b=graph.getBoundingClientRect();
+   graph.scrollLeft+=a.left-b.left-b.width/2+a.width/2;
+   graph.scrollTop+=a.top-b.top-b.height/2+a.height/2;
+  }
+ }
+}
+let mapLabelById=new Map();
+function renderMapControls(rs,k){
+ const scope=k+'|'+$('version').value+'|'+hostType()+'|'+builtIn;
+ if(scope!==groupScope){groupScope=scope;collapsedGroups.clear();selectedPath='';graphZoom=1;}
+ latestMapRows=rs;
+ if(!rs.some(r=>r.id===selectedPath))selectedPath='';
+ const groups=new Map();
+ for(const r of rs){const g=mapGroup(r);groups.set(g,(groups.get(g)||0)+1)}
+ const groupBox=$('groupButtons');groupBox.replaceChildren();
+ for(const [g,count] of groups){
+  const on=!collapsedGroups.has(g);
+  const b=button((on?'− ':'+ ')+g+' ('+count+')',()=>{
+   if(collapsedGroups.has(g))collapsedGroups.delete(g);else{collapsedGroups.add(g);if(rs.some(r=>r.id===selectedPath&&mapGroup(r)===g))selectedPath=''}
+   renderFamily();
+  });
+  b.setAttribute('aria-pressed',String(on));groupBox.append(b);
+ }
+ $('groupSummary').textContent='Component groups · '+[...groups.keys()].filter(g=>!collapsedGroups.has(g)).length+'/'+groups.size+' expanded · '+visibleMapRows(rs).length+'/'+rs.length+' paths visible';
+ const select=$('connectionSelect'),none=e('option','Highlight a connection');none.value='';select.replaceChildren(none);
+ for(const r of rs){const o=e('option',r.source+' → '+r.destination+' · '+r.port+'/'+r.protocol);o.value=r.id;select.append(o)}
+ select.value=selectedPath;$('clearHighlight').disabled=!selectedPath;
+ const r=rs.find(x=>x.id===selectedPath),d=$('connectionDetail');d.hidden=!r;d.replaceChildren();
+ if(r){d.append(e('strong',r.source+' → '+r.destination+' · '+r.port+' / '+r.protocol),e('div',r.purpose+' · '+r.requirement+' · '+r.confidence));const link=sourceLink(r.evidence,'Evidence');if(link)d.append(link)}
+}
+$('connectionSelect').onchange=()=>selectPath($('connectionSelect').value);
+$('clearHighlight').onclick=()=>selectPath('');
+$('collapseGroups').onclick=()=>{collapsedGroups=new Set(latestMapRows.map(mapGroup));selectedPath='';renderFamily()};
+$('expandGroups').onclick=()=>{collapsedGroups.clear();renderFamily()};
+$('zoomOut').onclick=()=>changeZoom(graphZoom/1.25);
+$('zoomIn').onclick=()=>changeZoom(graphZoom*1.25);
+$('fitMap').onclick=()=>{graphZoom=Math.max(.2,Math.min(1,($('familyGraph').clientWidth-8)/Math.max(780,Math.min(1200,$('familyGraph').clientWidth||1080))));syncMapZoom();$('familyGraph').scrollLeft=0};
+$('resetMap').onclick=()=>{selectedPath='';collapsedGroups.clear();graphZoom=1;renderFamily();$('familyGraph').scrollLeft=$('familyGraph').scrollTop=0};
+let pan=null;
+const mapViewport=$('familyGraph');
+mapViewport.onpointerdown=ev=>{
+ if(ev.pointerType==='touch'||ev.button!==0||ev.target.closest?.('[role=button],.map-port'))return;
+ ev.preventDefault();
+ pan={id:ev.pointerId,x:ev.clientX,y:ev.clientY,left:mapViewport.scrollLeft,top:mapViewport.scrollTop};
+ mapViewport.setPointerCapture?.(ev.pointerId);mapViewport.classList.toggle('dragging',true);
+};
+mapViewport.onpointermove=ev=>{if(pan?.id===ev.pointerId){mapViewport.scrollLeft=pan.left+pan.x-ev.clientX;mapViewport.scrollTop=pan.top+pan.y-ev.clientY}};
+mapViewport.onpointerup=mapViewport.onpointercancel=mapViewport.onlostpointercapture=()=>{pan=null;mapViewport.classList.toggle('dragging',false)};
 // AAP coordinates describe layout only. Every label and direction comes from the active pack.
 function drawOverview(rs,k){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -609,13 +706,15 @@ function drawOverview(rs,k){
   const marker=add('marker',{id:'arrow'+i,markerWidth:8,markerHeight:8,refX:7,refY:4,orient:'auto'},undefined,defs);
   add('path',{d:'M0 0 L7 4 L0 8 Z',fill},undefined,marker);
  });
- const nodes=[],labels=[];
+ const nodes=[],labels=[];mapLabelById=new Map();
  function node(name,x,y,w=220,h=46,group=false){nodes.push({name,x,y,w,h,group})}
  function edge(rows,d,x,y,i=0){
   const r=rows[0],label=r.port+' / '+r.protocol;
   const line=add('path',{d,fill:'none',stroke:colors[i],'stroke-width':1.7,'marker-end':'url(#arrow'+i+')','data-count':rows.length});
   add('title',{},rows.map(v=>v.source+' → '+v.destination+' · '+label+' · '+v.purpose).join('\n'),line);
-  labels.push({label,x,y,i,count:rows.length});
+  const active=rows.some(v=>v.id===selectedPath);
+  line.setAttribute('class',active?'path-selected':selectedPath?'path-muted':'');
+  labels.push({label,x,y,i,count:rows.length,rows,active});
  }
  const functional=rs.filter(r=>!inheritedReference.has(r));
  const extras=functional.filter(r=>profileUse.has(r)&&(r.id.startsWith('AAP26-X')||r.id.startsWith('FLOW-AAP-26-')));
@@ -679,13 +778,15 @@ function drawOverview(rs,k){
  const shared=new Map();
  for(const r of rs){
   const ref=inheritedReference.get(r);if(!ref)continue;
-  if(!shared.has(ref))shared.set(ref,[]);
-  shared.get(ref).push(r);
+  const key=r.id===selectedPath?r:ref;
+  if(!shared.has(key))shared.set(key,[]);
+  shared.get(key).push(r);
  }
  if(shared.size){
   add('text',{x:18,y:bottom+22,fill:'#425969','font-size':15},'Shared VM services · identical paths grouped by service');
   bottom+=38;
-  for(const [ref,rows] of shared){
+  for(const [key,rows] of shared){
+   const ref=inheritedReference.get(rows[0]);
    const outbound=isVM(ref.source),y=bottom+27;
    node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+' '+k+' roles',outbound?180:900,y,330,42,rows.length>1);
    node(outbound?ref.destination:ref.source,outbound?900:180,y,330,42);
@@ -701,21 +802,25 @@ function drawOverview(rs,k){
   t.onclick=()=>{focus=name;lastFamilyFocus=name;redraw()};
   t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t.onclick()}};
  }
- for(const {label,x,y,i,count} of labels){
+ for(const {label,x,y,i,count,rows,active} of labels){
   const width=label.length*8+12;
-  add('rect',{class:'port-bg',x:x-width/2,y:y-9,width,height:18,rx:5,fill:'#fff',stroke:colors[i],'stroke-width':.7});
-  add('text',{class:'map-port','data-count':count,x,y:y+4,'text-anchor':'middle','font-size':12,'font-family':'monospace','font-weight':600,fill:colors[i]},label);
+  add('rect',{class:'port-bg '+(active?'bg-selected':selectedPath?'label-muted':''),x:x-width/2,y:y-9,width,height:18,rx:5,fill:'#fff',stroke:colors[i],'stroke-width':.7});
+  const t=add('text',{class:'map-port '+(active?'label-selected':selectedPath?'label-muted':''),'data-count':count,x,y:y+4,'text-anchor':'middle','font-size':12,'font-family':'monospace','font-weight':600,fill:colors[i],role:'button',tabindex:0,'aria-label':'Highlight '+rows[0].source+' to '+rows[0].destination+' '+label+(count>1?' (first of '+count+' paths; use connection selector for others)':'')},label);
+  for(const r of rows)mapLabelById.set(r.id,t);
+  t.onclick=()=>selectPath(rows[0].id);
+  t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t.onclick()}};
  }
  svg.setAttribute('viewBox','0 0 1080 '+(bottom+6));svg.setAttribute('width',1080);svg.setAttribute('height',bottom+6);
  svg.setAttribute('aria-label',k+' network overview with destination ports and transport');
- $('familyGraph').replaceChildren(svg);$('familyGraph').hidden=$('mapMode').value!=='overview';
+ $('familyGraph').replaceChildren(svg);syncMapZoom(svg);$('familyGraph').hidden=$('mapMode').value!=='overview';
 }
 
 function renderFamily(){if(focus!==lastFamilyFocus){const k=Object.keys(familyPatterns).find(k=>familyPatterns[k].test(focus));if(k)$('familySelect').value=k;lastFamilyFocus=focus;}renderLayers();
 const k=$('familySelect').value,rs=familyData(),shared=rs.filter(r=>inheritedReference.has(r)).length;
 $('familySummary').textContent=rs.length+' paths · '+(rs.length-shared)+' functional · '+shared+' platform · '+planningGroups(rs).length+' draft rows · '+($('familyScope').value==='all'?'Includes alternatives. ':'')+'Public preview · keep private data offline.';
-drawOverview(rs,k);
+renderMapControls(rs,k);const visible=visibleMapRows(rs);drawOverview(visible,k);
 const list=$('familyRelations');const exportButton=button('Excel · view',()=>exportDraft(builtIn&&familyData().every(r=>originalReference(r)||profileUse.has(r)||inheritedReference.has(r))?tagProfile($('version').value,false):familyData(),'Heimdall_Product_Draft.xlsx'));exportButton.disabled=!rs.length;exportButton.className='primary';$('scopeExport').replaceChildren(exportButton);list.replaceChildren();
+if(rs.length&&!visible.length)list.append(e('p','All component groups collapsed. Expand a group to see its paths.','muted'));
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
 else list.append(e('p','Initiator → destination port / transport → receiver. Each arrow is a separate connection.','muted'));
 function endpoint(n){
@@ -723,9 +828,12 @@ function endpoint(n){
  if(n===focus)b.className='active';
  return b;
 }
-for(const r of [...rs].sort((a,b)=>a.source.localeCompare(b.source)||a.destination.localeCompare(b.destination))){
+for(const r of [...visible].sort((a,b)=>a.source.localeCompare(b.source)||a.destination.localeCompare(b.destination))){
  const row=e('div',undefined,'family-rel');
  const port=e('span',r.port+' / '+r.protocol,'flow-port');
+ row.className='family-rel'+(r.id===selectedPath?' path-selected':'');
+ port.setAttribute('role','button');port.setAttribute('tabindex','0');port.onclick=()=>selectPath(r.id);
+ port.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();port.onclick()}};
  port.setAttribute('aria-label','to destination port '+r.port+' over '+r.protocol);
  const note=e('small',(inheritedReference.has(r)?'Platform · ':profileUse.has(r)?'Functional · '+profileUse.get(r)+' · ':'Functional · ')+r.purpose+' · '+r.requirement+' · '+r.confidence+' ','flow-note');
  const link=sourceLink(r.evidence,'Evidence');if(link)note.append(link);

@@ -1,5 +1,10 @@
 # Changelog
 
+## Diagram navigation (staged)
+- Collapse and expand component groups by functional context or initiating component, and platform service category. Show visible path counts independently of firewall export scope.
+- Zoom, fit width, drag to pan, use native touch scrolling and reset diagram navigation. Select an individual path from the labelled arrow, connection list or selector. Split highlighted shared-service paths into their individual VM direction.
+- Preserve all functional and platform candidate counts, offline execution and existing workbook content.
+
 ## Functional connectivity (staged)
 - Add 106 conditional paths across 13 product families, counting AAP 2.4 and 2.6 separately and both directions for Managed peers. The 104-record general register, impact explorer and custom replacement packs stay independent.
 - Cover Dynatrace Managed internals and telemetry, Nutanix Prism registration, Calm guest checks and optional DR, OpenShift 4.20 bare-metal traffic, and Tenable management, logging and integration paths. Show context and evidence in the profile and draft workbook.
