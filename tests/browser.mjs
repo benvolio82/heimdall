@@ -458,6 +458,17 @@ try{
   await evaluate("$('softwareReset').click();$('overviewView').click()");
  }
  console.log('PASS component alias reverse search, version review and no-match guard on desktop/mobile');
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("$('softwareView').click();$('softwareName').value='openssl-libs';$('softwareLookup').click()");
+  assert(await evaluate("$('softwareList').textContent.includes('11 host/image screening candidates')&&$('softwareList').textContent.includes('All 20 product families')&&$('softwareList').textContent.includes('not a CVE clearance')&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('softwareName').value='IIS';$('softwareLookup').click()");
+  assert(await evaluate("$('softwareList').textContent.includes('Product itself')&&$('softwareList').textContent.includes('Microsoft CA')&&$('softwareList').textContent.includes('0 host/image screening candidates')"));
+  await evaluate("$('softwareMode').value='rpm';$('softwareName').value='synthetic-rpm-name';$('softwareMode').onchange()");
+  assert(await evaluate("$('softwareList').textContent.includes('11 host/image screening candidates')&&$('softwareList').textContent.includes('synthetic-rpm-name')"));
+  await evaluate("$('softwareReset').click();$('overviewView').click()");
+ }
+ console.log('PASS RPM host screening, IIS self-reference, all-product coverage and responsive controls');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
