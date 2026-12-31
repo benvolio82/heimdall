@@ -314,7 +314,24 @@ assert.throws(()=>run("importProfile(JSON.stringify({format:'heimdall-rhel-v1',s
 run("importProfile(profileFile(2))");
 assert(run("selectedVM().profile>=3&&vmProfiles[selectedVM().profile].ids.has(28)"));
 console.log('PASS VM placement, replicas, same-host review, per-host baseline, inbound service direction, workbook and version isolation');
+// Display names must not change canonical endpoints, ports, lineage or rule IDs.
+for(const [id,side,label] of [['H-003','source','Carbon Black EDR Sensor (Agent)'],['H-004','source','SEP Client (Agent)'],['H-006','source','Nessus Agent'],['H-007','source','Splunk Universal Forwarder (Agent)'],['H-018','source','Splunk Universal Forwarder (Agent)'],['H-130','source','Dynatrace OneAgent (Agent)'],['H-134','destination','Veritas NetBackup Client (Agent)'],['H-136','source','Veritas NetBackup Client (Agent)']]){
+ const r=run('records.find(r=>r.id==='+JSON.stringify(id)+')');
+ assert.deepEqual(JSON.parse(JSON.stringify(run('agentFor(records.find(r=>r.id==='+JSON.stringify(id)+'))'))),{side,label});
+ assert(run('endpointLabel(records.find(r=>r.id==='+JSON.stringify(id)+'),'+JSON.stringify(side)+')').includes(label));
+ assert.equal(r[side],catalogue.find(x=>x.id===id)[side]);
+}
+assert.equal(run("roleLabel('NetBackup')"),'Veritas NetBackup');
+assert.equal(run("agentFor(records.find(r=>r.id==='H-001'))"),null);
+assert.equal(run("agentFor({...records.find(r=>r.id==='H-007'),port:'1234'})"),null);
+run("explorer='single';$('familySelect').value='Splunk';$('familyScope').value='all';renderFamily()");
+assert(run("familyData().filter(r=>inheritedReference.has(r)).some(r=>agentFor(r)?.label==='SEP Client (Agent)')"));
+const namesWorkbook=new TextDecoder().decode(await run("workbook(records.filter(r=>['H-007','H-134'].includes(r.id)))").arrayBuffer());
+assert(namesWorkbook.includes('Splunk Universal Forwarder (Agent)')&&namesWorkbook.includes('Veritas NetBackup Client (Agent)')&&namesWorkbook.includes('Windows tenant VM'));
+console.log('PASS agent display aliases, canonical endpoints, reference-only annotations and Excel');
+
 run("builtIn=false;records=[];resetLayers();renderFamily()");
 assert.equal(run("familyData().length"),0);
 assert.equal(run("planRows().length"),0);
 assert.equal(run("vmRows('26').length"),0);
+
