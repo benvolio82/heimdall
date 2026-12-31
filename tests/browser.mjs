@@ -123,7 +123,7 @@ try{
  assert(await evaluate("document.querySelector('#details .diag-more').open"));
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Diagnosis mobile overflow');
  // Exercise actual controls with every optional baseline enabled as a stress fixture.
- await evaluate("$('familyScope').value='deployment';$('familyScope').dispatchEvent(new Event('change'));for(let i=0;i<12;i++)$('familyOptions').querySelector('input:not(:checked)')?.click()");
+ await evaluate("$('familySelect').value='AAP';$('familySelect').dispatchEvent(new Event('change'));$('familyScope').value='deployment';$('familyScope').dispatchEvent(new Event('change'));for(let i=0;i<12;i++)$('familyOptions').querySelector('input:not(:checked)')?.click()");
  assert.equal(await evaluate("document.querySelectorAll('.family-rel').length"),116);
  assert.equal(await evaluate("familyData().filter(eligible).length"),0);
  for(const width of [320,390,768,1360]){
