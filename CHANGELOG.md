@@ -1,5 +1,12 @@
 # Changelog
 
+## Identity and certificate services (staged)
+- Add candidate CyberArk Vault, PVWA, CPM, PSM, optional DR, CCP, HTML5, PTA and LDAPS paths; exclude hardened Vaults and appliances from automatic common-agent baselines. Target connectors and PTA ingestion remain review gaps.
+- Add Keycloak / SSO direct HTTPS, optional reverse proxy, separate PostgreSQL or MS SQL, cache clustering, LDAPS and private management listener profiles. Unknown or co-located database placement does not imply a supported production database.
+- Extend Microsoft CA with optional separate enrollment web host DCOM, HTTP CRL and OCSP paths; no inferred offline Root CA connectivity.
+- Reverse software search now includes CyberArk IIS/.NET and Keycloak Java/runtime/database options. These are generic reference relationships, not installed inventory or CVE applicability.
+- Regenerate offline HTML; preserve 104 original candidate records and draft-only export status. Local core and independent XLSX parsing passed; real-browser CI pending.
+
 ## Deployment profiles and software dependencies (staged)
 - Add independent opt-in topology controls for the 13 established product families, including WSUS database placement and SEPM database, same-site peer and replication choices. Product and Architecture exports respect selected options even in all-port mode; existing AAP VM placement planner retains its own role controls.
 - Add generic Microsoft IIS, Microsoft CA (AD CS), Microsoft SQL Server, Active Directory and DNS product reference views. These are initial reference views, not complete vendor architectures.

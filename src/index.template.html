@@ -340,7 +340,7 @@ $('backup').onclick=()=>{download('Heimdall_knowledge_pack.json',JSON.stringify(
 $('firewall').onclick=()=>{const rs=records.filter(eligible);if(!rs.length){feedback('No verified tenant rules are ready. Nothing exported.',true);return}const h=['source','destination','source_zone','destination_zone','port','protocol','purpose','owner','evidence','remarks','use_case'];const out=rs.flatMap(r=>{const annotated={...r,use_case:useCases(r).join(' / ')};return r.protocol==='TCP/UDP'?['TCP','UDP'].map(protocol=>({...annotated,protocol})):[annotated]});download('Heimdall_verified_tenant_rules.csv',csv(out.map(r=>h.map(k=>r[k])),h),'text/csv;charset=utf-8');feedback(out.length+' firewall rows exported from '+rs.length+' verified connections. Owner review still required.')};
 $('newPack').onclick=()=>{if(!confirm('Replace current in-memory data with an empty pack? Export first if needed.'))return;records=[];builtIn=false;chosen.clear();resetLayers();name='New knowledge pack';focus='';dirty=true;redraw();feedback('Empty pack ready.')};
 $('import').onclick=()=>{importMode='replace';$('file').click()};$('merge').onclick=()=>{importMode='append';$('file').click()};$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('File exceeds 10 MB.');const txt=await f.text(),isJson=f.name.toLowerCase().endsWith('.json');let n=f.name,list;if(isJson){const p=JSON.parse(txt);if(p.schema_version!==1)throw Error('Unsupported JSON schema version.');list=p.connections;n=String(p.name||f.name)}else list=parseCSV(txt);const incoming=dataset(list);if(importMode==='append'){const combined=dataset([...records,...incoming]);records=combined;dirty=true;name=name==='Public reference catalogue (preview)'?'Combined knowledge pack':name;}else{if(records.length&&!confirm('Replace the current pack with '+incoming.length+' connections? Export existing data first if needed.'))return;records=incoming;builtIn=false;chosen.clear();resetLayers();name=n;focus='';dirty=false;}$('search').value='';$('status').value='';$('requirementFilter').value='';redraw();feedback('Pack now contains '+records.length+' connections. All records passed structural validation; that is not operational verification.')}catch(err){feedback('Import rejected: '+err.message,true)}finally{$('file').value=''}};
-const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dynatrace/i,ServiceNow:/ServiceNow|MID Server/i,Splunk:/Splunk/i,Tenable:/Tenable|Nessus/i,Nutanix:/Nutanix/i,WSUS:/WSUS/i,SolarWinds:/SolarWinds/i,GitLab:/GitLab/i,SEPM:/SEPM/i,OpenShift:/OpenShift/i,NetBackup:/NetBackup/i,'Microsoft IIS':/^Microsoft IIS$/i,'Microsoft CA':/Microsoft CA|CA Web Enrollment/i,'Microsoft SQL Server':/Microsoft SQL Server|SQL Server Browser/i,'Active Directory':/Active Directory|AD LDAPS|AD secure Global Catalog/i,DNS:/DNS resolver/i};
+const familyPatterns={AAP:/^AAP /i,"Carbon Black":/Carbon Black/i,Dynatrace:/Dynatrace/i,ServiceNow:/ServiceNow|MID Server/i,Splunk:/Splunk/i,Tenable:/Tenable|Nessus/i,Nutanix:/Nutanix/i,WSUS:/WSUS/i,SolarWinds:/SolarWinds/i,GitLab:/GitLab/i,SEPM:/SEPM/i,OpenShift:/OpenShift/i,NetBackup:/NetBackup/i,'Microsoft IIS':/^Microsoft IIS$/i,'Microsoft CA':/Microsoft CA|CA Web Enrollment|CA CRL Distribution Point|CA Online Responder/i,CyberArk:/CyberArk/i,'Keycloak / SSO':/Keycloak/i,'Microsoft SQL Server':/Microsoft SQL Server|SQL Server Browser/i,'Active Directory':/Active Directory|AD LDAPS|AD secure Global Catalog/i,DNS:/DNS resolver/i};
 const fam=e('section',undefined,'panel wide');fam.id='workspace';
 fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button id="singleMode">Product</button><button id="pairMode">Integration</button><button id="planMode">Architecture</button><button id="vmMode">VM planner</button></nav><div class="topActions"><button id="toggleControls" aria-controls="controls">Filters</button><strong id="profileTitle"></strong><button id="expandMap" aria-pressed="false">Expand</button><div id="scopeExport"></div></div>
 <div class="mapWorkspace"><aside id="controls"><div id="pairControls" hidden>
@@ -420,13 +420,13 @@ const windowsLayers=[
 ];
 const ownServices={'Carbon Black':[3,13],SEPM:[4,5,14,15],WSUS:[26,27],Tenable:[6,16],
  Splunk:[7,8,17,18],SolarWinds:[9,10,19,20],Dynatrace:[130],NetBackup:[134,135,136,137],OpenShift:[12]};
-const foundationRoles={'Microsoft IIS':['Microsoft IIS'],'Microsoft CA':['Microsoft CA Issuing CA','CA Web Enrollment'],'Microsoft SQL Server':['Microsoft SQL Server'],'Active Directory':['Active Directory domain controller'],DNS:['DNS resolver']};
+const foundationRoles={'Microsoft IIS':['Microsoft IIS'],'Microsoft CA':['Microsoft CA Issuing CA','CA Web Enrollment','CA Online Responder','CA CRL Distribution Point'],CyberArk:['CyberArk PVWA','CyberArk CPM','CyberArk PSM','CyberArk CCP'],'Keycloak / SSO':['Keycloak server','Keycloak peer'],'Microsoft SQL Server':['Microsoft SQL Server'],'Active Directory':['Active Directory domain controller'],DNS:['DNS resolver']};
 const additionalRoles={WSUS:['WSUS','WSUS SQL Server'],SEPM:['SEPM secondary','SEPM SQL Server'],SolarWinds:['Microsoft SQL Server']};
 const familyKey=()=>$('familySelect').value;
 
 function hostType(k=familyKey()){
  if(['Nutanix','OpenShift','DNS'].includes(k))return 'Core only';
- if(['SEPM','WSUS','SolarWinds','Microsoft IIS','Microsoft CA','Microsoft SQL Server','Active Directory'].includes(k))return 'Windows';
+ if(['CyberArk','SEPM','WSUS','SolarWinds','Microsoft IIS','Microsoft CA','Microsoft SQL Server','Active Directory'].includes(k))return 'Windows';
  if(explorer==='single'&&['ServiceNow','NetBackup'].includes(k)&&$('hostType').value==='Windows')return 'Windows';
  return 'RHEL';
 }
@@ -671,7 +671,9 @@ const variantOptions={
  SEPM:[['ha','Second manager sharing external SQL',/SEPM secondary/],['replication','Replication partner site (separate database)',/Peer SEPM/]],
  OpenShift:[['provision','Machine provisioning paths',/22623/],['http','HTTP ingress alternative',/HTTP only where enabled/],['health','Ingress health checks',/1936/]],
  NetBackup:[['media','Separate media server',/NetBackup media server/],['peer','Additional media server coordination',/Peer NetBackup media server/]],
- 'Microsoft CA':[['web','CA Web Enrollment (IIS)',/CA Web Enrollment/],['rpc','Direct RPC enrollment on issuing CA',/RPC enrollment/]],
+ CyberArk:[['dr','Disaster recovery Vault',/a^/],['ccp','Central Credential Provider',/a^/],['html5','HTML5 Gateway',/a^/],['pta','Privileged Threat Analytics (review release)',/a^/],['ldap','Vault LDAPS integration',/a^/]],
+ 'Keycloak / SSO':[['proxy','Separate reverse proxy',/a^/],['edge','Proxy to Keycloak over HTTP (only when configured)',/a^/],['cluster','Separate cluster peer (JDBC_PING default)',/a^/],['ldap','LDAPS user federation',/a^/],['metrics','Private management monitoring',/a^/]],
+ 'Microsoft CA':[['cdp','HTTP CRL distribution point',/a^/],['ocsp','HTTP Online Responder (OCSP)',/a^/],['remoteweb','Separate web enrollment host (web role required)',/a^/],['web','CA Web Enrollment (IIS)',/CA Web Enrollment/],['rpc','Direct RPC enrollment on issuing CA',/RPC enrollment/]],
  'Microsoft IIS':[['http','HTTP listener (if enabled)',/HTTP listener/]],
  'Microsoft SQL Server':[['browser','SQL Browser discovery',/SQL Server Browser/]]
 };
@@ -717,6 +719,64 @@ function variantRows(k){
   add('Certificate enrollment client','Microsoft CA Issuing CA','49152-65535','RPC enrollment · modern Windows dynamic range only if not restricted',ref);
  }
  if(k==='Microsoft CA'&&feature(k,'web'))add('Certificate enrollment client','CA Web Enrollment',443,'HTTPS certificate enrollment when web role is enabled',caRef);
+ if(k==='Microsoft CA'){
+  const rpc='https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements';
+  const rev='https://learn.microsoft.com/en-us/windows-server/identity/ad-cs/operate-certificate-revocation-crl-cdp';
+  if(feature(k,'web')&&feature(k,'remoteweb')){
+   add('CA Web Enrollment','Microsoft CA Issuing CA',135,'Separate web backend DCOM endpoint mapper',rpc);
+   add('CA Web Enrollment','Microsoft CA Issuing CA','49152-65535','Separate web backend DCOM dynamic range if unrestricted',rpc);
+  }
+  if(feature(k,'cdp'))add('Certificate validation client','CA CRL Distribution Point',80,'Retrieve CRL from configured HTTP CDP URL',rev);
+  if(feature(k,'ocsp'))add('Certificate validation client','CA Online Responder',80,'OCSP request to configured HTTP AIA URL','https://learn.microsoft.com/windows-server/identity/ad-cs/secure-monitor-scale-online-responders');
+ }
+ if(k==='CyberArk'){
+  const kb='https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=';
+  const vault=kb+'kA1hj0000000oJVCAY&lang=en_US',pvwa=kb+'kA1hj0000001Y1JCAU&lang=en_US';
+  const html=kb+'kA1hj0000001DGCCA2&lang=en_US';
+  add('CyberArk browser user','CyberArk PVWA',443,'PVWA HTTPS access if configured',pvwa);
+  for(const role of ['CyberArk PVWA','CyberArk CPM','CyberArk PSM']){
+   add(role,'CyberArk Vault',1858,'Vault protocol default',role==='CyberArk PVWA'?pvwa:vault);
+   if(feature(k,'dr'))add(role,'CyberArk DR Vault',1858,'Vault protocol to DR Vault when configured',vault);
+  }
+  if(feature(k,'dr')){
+   add('CyberArk DR Vault','CyberArk Vault',1858,'DR Vault replication connectivity',vault);
+   add('CyberArk Vault','CyberArk DR Vault',1858,'Reverse DR Vault connectivity if required by DR design',vault);
+  }
+  if(feature(k,'ccp')){
+   add('Credential API client','CyberArk CCP',443,'HTTPS credential lookup endpoint','https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA1hj0000001PAvCAM');
+   add('CyberArk CCP','CyberArk Vault',1858,'Credential Provider Vault connection',vault);
+   if(feature(k,'dr'))add('CyberArk CCP','CyberArk DR Vault',1858,'Credential Provider DR Vault fallback if configured',vault);
+  }
+  if(feature(k,'html5')){
+   add('CyberArk browser user','CyberArk HTML5 Gateway',443,'Browser HTML5 session endpoint if configured',html);
+   add('CyberArk HTML5 Gateway','CyberArk PVWA',443,'HTML5 Gateway to PVWA',html);
+   add('CyberArk HTML5 Gateway','CyberArk PSM',3389,'HTML5 Gateway to PSM RDP',kb+'kA1hj000000157JCAQ&lang=en_US');
+  }
+  if(feature(k,'pta'))add('CyberArk PVWA','CyberArk PTA',443,'PTA HTTPS integration; check release-specific 443/8443 listener',kb+'kA1hj0000000nTqCAI&lang=en_US');
+  if(feature(k,'ldap'))add('CyberArk Vault','Active Directory domain controller',636,'Vault LDAP over TLS if configured',vault);
+ }
+ if(k==='Keycloak / SSO'){
+  const proxy='https://www.keycloak.org/server/reverseproxy.html',cache='https://www.keycloak.org/server/caching';
+  if(feature(k,'proxy')){
+   add('SSO client','Keycloak reverse proxy',443,'Configured public HTTPS proxy listener',proxy);
+   add('Keycloak reverse proxy','Keycloak server',feature(k,'edge')?8080:8443,'Proxy to Keycloak '+(feature(k,'edge')?'HTTP edge termination':'HTTPS backend'),proxy);
+  }else add('SSO client','Keycloak server',8443,'Direct Keycloak default HTTPS listener',proxy);
+  const nodes=['Keycloak server'];
+  if(feature(k,'cluster')){
+   nodes.push('Keycloak peer');
+   if(feature(k,'proxy'))add('Keycloak reverse proxy','Keycloak peer',feature(k,'edge')?8080:8443,'Proxy backend peer listener',proxy);
+   for(const [a,b] of [['Keycloak server','Keycloak peer'],['Keycloak peer','Keycloak server']]){
+    add(a,b,7800,'Embedded cache TCP transport (default TCP stack)',cache);
+    add(a,b,57800,'JGroups failure detection socket (default TCP stack)',cache);
+   }
+  }
+  for(const node of nodes){
+   if(dbPlacement(k)==='postgres')add(node,'Keycloak PostgreSQL',5432,'Separate PostgreSQL default listener','https://www.postgresql.org/docs/current/runtime-config-connection.html');
+   if(dbPlacement(k)==='mssql')add(node,'Microsoft SQL Server',1433,'Separate MS SQL default static listener',sqlRef);
+   if(feature(k,'ldap'))add(node,'Active Directory domain controller',636,'Configured LDAP over TLS user federation','https://www.keycloak.org/docs/latest/server_admin/#_ldap');
+   if(feature(k,'metrics'))add('Private monitoring scraper',node,9000,'Private management interface (health / metrics if enabled)','https://www.keycloak.org/server/management-interface');
+  }
+ }
  if(k==='Microsoft IIS'){
   add('Web client','Microsoft IIS',443,'HTTPS web binding if configured',iisRef);
   add('Web client','Microsoft IIS',80,'HTTP listener if enabled',iisRef);
@@ -728,7 +788,7 @@ function variantRows(k){
  return result;
 }
 function variantLabel(k){
- const db=k==='WSUS'?(dbPlacement(k)==='external'?'External MS SQL':dbPlacement(k)==='local-sql'?'Local MS SQL':'Local WID'):k==='SEPM'?(dbPlacement(k)==='external'?'External MS SQL':'Bundled SQL Express'):'';
+ const db=k==='WSUS'?(dbPlacement(k)==='external'?'External MS SQL':dbPlacement(k)==='local-sql'?'Local MS SQL':'Local WID'):k==='SEPM'?(dbPlacement(k)==='external'?'External MS SQL':'Bundled SQL Express'):k==='Keycloak / SSO'?({'postgres':'Separate PostgreSQL','mssql':'Separate MS SQL','local':'Database unselected / co-located · review'}[dbPlacement(k)]):'';
  return [db,...(variantOptions[k]||[]).filter(([id])=>feature(k,id)&&!(k==='SEPM'&&id==='ha'&&dbPlacement(k)!=='external')).map(([,label])=>label)].filter(Boolean).join(' / ')||'Core reference';
 }
 function renderVariantControls(){
@@ -737,20 +797,23 @@ function renderVariantControls(){
  if(box.hidden)return;
  const families=explorer==='single'?[familyKey()]:[...planProducts];
  for(const k of families){
-  const opts=variantOptions[k]||[],db=['WSUS','SEPM'].includes(k);
+  const opts=variantOptions[k]||[],db=['WSUS','SEPM','Keycloak / SSO'].includes(k);
   if(!opts.length&&!db)continue;
   const group=e('details',undefined,'variantGroup');group.open=true;
   group.append(e('summary',(explorer==='plan'?roleLabel(k)+' · ':'')+'Deployment options'));
   if(db){
-   const label=e('label','Database placement'),sel=e('select');sel.setAttribute('aria-label',k+' database placement');sel.id=k.toLowerCase()+'DB';
-   for(const [value,caption] of [['local',k==='WSUS'?'Local Windows Internal Database (WID)':'Bundled SQL Express (14.3 RU1+)'],...(k==='WSUS'?[['local-sql','Local Microsoft SQL Server (no inter-VM DB rule)']]:[]),['external','External Microsoft SQL Server']]){const o=e('option',caption);o.value=value;sel.append(o)}
+   const label=e('label','Database placement'),sel=e('select');sel.setAttribute('aria-label',k+' database placement');sel.id=k==='Keycloak / SSO'?'keycloakDB':k.toLowerCase()+'DB';
+   for(const [value,caption] of (k==='Keycloak / SSO'?[['local','Database not selected / co-located · review'],['postgres','Separate PostgreSQL'],['mssql','Separate Microsoft SQL Server']]:[['local',k==='WSUS'?'Local Windows Internal Database (WID)':'Bundled SQL Express (14.3 RU1+)'],...(k==='WSUS'?[['local-sql','Local Microsoft SQL Server (no inter-VM DB rule)']]:[]),['external','External Microsoft SQL Server']])){const o=e('option',caption);o.value=value;sel.append(o)}
    sel.value=dbPlacement(k);sel.onchange=()=>{dbByFamily.set(k,sel.value);if(sel.value==='local')choiceSet(k).delete('ha');renderFamily()};label.append(sel);group.append(label);
   }
   for(const [key,label] of opts){
-   const l=e('label'),cb=e('input');cb.type='checkbox';cb.checked=feature(k,key);cb.disabled=k==='SEPM'&&key==='ha'&&dbPlacement(k)!=='external';cb.setAttribute('data-variant',k+'-'+key);
-   cb.onchange=()=>{cb.checked?choiceSet(k).add(key):choiceSet(k).delete(key);renderFamily()};l.append(cb,e('span',label));group.append(l);
+   const l=e('label'),cb=e('input');cb.type='checkbox';cb.checked=feature(k,key);cb.disabled=(k==='SEPM'&&key==='ha'&&dbPlacement(k)!=='external')||(k==='Keycloak / SSO'&&key==='edge'&&!feature(k,'proxy'))||(k==='Microsoft CA'&&key==='remoteweb'&&!feature(k,'web'));cb.setAttribute('data-variant',k+'-'+key);
+   cb.onchange=()=>{cb.checked?choiceSet(k).add(key):choiceSet(k).delete(key);if(k==='Keycloak / SSO'&&!feature(k,'proxy'))choiceSet(k).delete('edge');if(k==='Microsoft CA'&&!feature(k,'web'))choiceSet(k).delete('remoteweb');renderFamily()};l.append(cb,e('span',label));group.append(l);
   }
   const clear=button('Clear optional roles',()=>{choiceSet(k).clear();renderFamily()});group.append(clear,e('small','Only enabled options enter the product and architecture firewall drafts. Listener alternatives still require local review.'));
+  if(k==='CyberArk')group.append(e('small','Vault, DR Vault, PTA and HTML5 Gateway are excluded from generic VM agent baselines; validate vendor hardening and deployment-specific service paths. Target connector paths and PTA event ingestion are not yet mapped.'));
+  if(k==='Keycloak / SSO')group.append(e('small','Select the supported database actually used. A co-located or unknown DB is not an endorsement of a development database. Database host service baseline is reviewed separately.'));
+  if(k==='Microsoft CA')group.append(e('small','Offline Root CA has no inferred network paths or agent baseline. Select only the actual online publishing and enrollment roles.'));
   box.append(group);
  }
 }
@@ -803,12 +866,16 @@ swAdd('Microsoft CA','Certification Authority','Windows Server','Host OS','AD CS
 swAdd('Microsoft IIS','IIS web server','Windows Server','Host OS','Installed web server role',iisRef);
 swAdd('Microsoft SQL Server','SQL database engine','Windows Server','Host OS','Windows reference profile only; Linux editions also exist',sqlRef);
 swAdd('Active Directory','AD DS domain controller','Windows Server','Host OS','Domain controller role','https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview');
-swAdd('Keycloak / SSO','Keycloak','Microsoft SQL Server','Supported database option','Supported database alternative; verify actual configured engine','https://www.keycloak.org/server/db','database-review');
-swAdd('Keycloak / SSO','Keycloak','PostgreSQL','Supported database option','Supported database alternative; verify actual configured engine','https://www.keycloak.org/server/db','database-review');
+swAdd('CyberArk','CyberArk PVWA','Microsoft IIS','Web role','PVWA web application; verify installed role and version','https://live.paloaltonetworks.com/t5/pam-self-hosted-articles/pvwa-iis-requirement-on-global-net-trust-level/ta-p/1428159');
+swAdd('CyberArk','CyberArk PVWA','.NET Framework','Runtime','PVWA IIS/.NET reference; verify exact supported release','https://live.paloaltonetworks.com/t5/pam-self-hosted-articles/pvwa-iis-requirement-on-global-net-trust-level/ta-p/1428159');
+swAdd('CyberArk','CyberArk CCP','Microsoft IIS','Optional web role','CCP only where deployed','https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA1hj0000001PAvCAM','ccp');
+swAdd('Keycloak / SSO','Keycloak','Java (JRE)','Runtime','Supported Java runtime; verify distribution and release','https://www.keycloak.org/server/supported-configurations');
+swAdd('Keycloak / SSO','Keycloak','Microsoft SQL Server','Supported database option','Supported database alternative; verify actual configured engine','https://www.keycloak.org/server/db','mssql-db');
+swAdd('Keycloak / SSO','Keycloak','PostgreSQL','Supported database option','Supported database alternative; verify actual configured engine','https://www.keycloak.org/server/db','postgres-db');
 swAdd('DNS','Windows DNS Server','Windows Server','Host OS','Microsoft DNS role only; other DNS implementations exist','https://learn.microsoft.com/en-us/windows-server/networking/dns/dns-top');
 function softwareDependencies(products,v=$('version').value,reverse=''){
  return sw.filter(d=>(reverse?d.component===reverse||d.product===reverse:products.includes(d.product))&&(!d.version||d.version===v))
- .map(d=>({...d,condition:((d.option==='database-review'?false:d.option==='local-db'?dbPlacement(d.product)==='local':d.option==='external-db'?dbPlacement(d.product)==='external':d.option==='local-sql-db'?dbPlacement(d.product)==='local-sql':!d.option||feature(d.product,d.option))?'Applicable reference · ':'Alternative not selected · ')+d.condition}));
+ .map(d=>({...d,condition:((d.option==='mssql-db'?dbPlacement(d.product)==='mssql':d.option==='postgres-db'?dbPlacement(d.product)==='postgres':d.option==='local-db'?dbPlacement(d.product)==='local':d.option==='external-db'?dbPlacement(d.product)==='external':d.option==='local-sql-db'?dbPlacement(d.product)==='local-sql':!d.option||feature(d.product,d.option))?'Applicable reference · ':'Alternative not selected · ')+d.condition}));
 }
 function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm'?['AAP']:explorer==='pair'?[$('fromProduct').value,$('toProduct').value]:[...planProducts]}
 function renderSoftware(){
@@ -918,7 +985,7 @@ function renderLayers(){
 let graphZoom=1,selectedPath='',groupScope='',collapsedGroups=new Set(),latestMapRows=[];
 // Explicit planning recipes. An API listener alone never implies a relationship.
 const integrationMeta=new WeakMap(),planGroup=new WeakMap();
-const products=[...Object.keys(familyPatterns),'CyberArk'].sort();
+const products=Object.keys(familyPatterns).sort();
 const planProducts=new Set(['AAP','GitLab','Nutanix','CyberArk']);
 const serviceLayers=new Set();
 const categories=['Core','Identity','Packages','Security','Observability','Backup'];
@@ -1189,7 +1256,7 @@ function routeSummary(rs){
  if(explorer==='plan'){
   const missing=[...planProducts].filter(k=>!links.some(r=>[integrationMeta.get(r).from,integrationMeta.get(r).to].includes(k)));
   if(missing.length&&links.length)box.append(e('small','No direct integration mapped for '+missing.map(roleLabel).join(', ')+'.'));
-  if(planProducts.has('CyberArk'))box.append(e('small','CyberArk covers CCP lookup only. Internal and VM service paths are unavailable.'));
+  if(planProducts.has('CyberArk'))box.append(e('small','CyberArk reference covers selected Vault/PVWA/CPM/PSM/CCP/DR/HTML5/PTA paths. Target connectors and hardened Vault/appliance service paths require separate review.'));
  }
  $('familySummary').textContent=links.length+' integration · '+rs.filter(r=>planGroup.has(r)).length+' functional · '+rs.filter(r=>inheritedReference.has(r)).length+' platform · '+planningGroups(rs).length+' draft rows. Confirm initiators, URLs and alternatives. Coverage is partial.';
 }
@@ -1564,7 +1631,7 @@ const profiled=rs.some(r=>profileOf.has(r));
 const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=(profileOf.has(r)?profileOf.get(r).split(' · ')[0]+' ':'')+rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');if(profiled)master.push([roleLabel(r.source),roleLabel(r.destination),r.port,p,profileOf.get(r)+' · Draft / '+req+' · '+[...new Set(rr.map(purposeLabel))].join(' / '),[...new Set(rr.flatMap(labelsFor))].join(' / ')]);
 pm.push([rid,roleLabel(r.source),'',roleLabel(r.destination),'',r.port,p,[...new Set(rr.map(purposeLabel))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,roleLabel(x.source),x.source_zone,roleLabel(x.destination),x.destination_zone,x.port,p,purposeLabel(x),x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
 const instructions=[['Item','Instructions'],['Purpose','Draft firewall clearance matrix. Generic role labels, not architecture. Agent names appear in Purpose; VM roles remain the actual firewall endpoints.'],['Before forum','Use PM Matrix as the sole IP/CIDR entry sheet. Join by Rule ID to Engineering Detail for conditions and evidence. Confirm source/destination and port; populate addresses only in approved local storage.'],['Unknown / alternatives','Resolve unknown values and choose applicable alternatives. Do not request every candidate.'],['Requirement','Conditional means applicability must be established; Mandatory and Optional are local assessments, not approval. Mixed labels require review.'],['Validation','Owner-attested verified records still require local review and approval.'],['Scope','Selection does not approve a firewall rule. Impact describes a possible first-level symptom, not a confirmed root cause. No live connectivity testing.'],['Deduplication','TCP and UDP split; exact role, zone, port and transport matches grouped in PM Matrix. Engineering Detail retains each contributing record. Overlapping ranges and IP-level duplicates require local review.'],['Use Case','Possible generic planning contexts only. Grouped rows list all contributing labels; Engineering Detail retains labels per record. Unclassified (local) requires a local owner assessment. Not an approval.']];
-if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Coverage','Partial planning scenarios only. Confirm actual job origin and listeners. Missing paths do not imply no rules are needed. CyberArk covers CCP lookup only.']);
+if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Coverage','Partial planning scenarios only. Confirm actual job origin and listeners. Missing paths do not imply no rules are needed. CyberArk target connectors and hardened Vault/appliance service paths require separate review.']);
 if(rs.some(r=>profileOf.get(r)?.includes('Bundled PostgreSQL')))instructions.push(['GitLab database','Bundled PostgreSQL on the GitLab host uses a local socket by default. Separate database paths and VM baseline excluded. If an external component uses a TCP-enabled bundled database, confirm target and port separately. Other remote GitLab roles remain conditional. https://docs.gitlab.com/administration/package_information/defaults/']);
 if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
 if(report)instructions.push(['VM scope',profileNames[report.version]+' · '+(report.extras?'Includes additional candidates':'Standard paths only')+'. Integrations excluded. Confirm replica pairs, placement, agents and local routing. Unassigned roles: '+(report.missing.join(', ')||'none')]);
