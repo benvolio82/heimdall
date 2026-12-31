@@ -68,3 +68,25 @@ The regression suite exercises all 20 product families together and verifies sep
 | DNS | Resolver reference; authoritative servers, forwarders, zone transfers and secure updates need review. |
 
 Never interpret absent paths as no firewall requirement. Native Excel, physical-device checks and actual deployment validation remain separate. Next work: deepen evidence-backed functional mapping, exact software/component applicability (not vulnerability matching), selected-path diagnosis coverage and VM-role placement beyond AAP.
+
+### P1.4 component review (candidate)
+
+Use Software dependencies to search an exact component or curated alias (e.g. IIS, httpd, MS SQL, postgres, OpenSSL, kernel). Reverse lookup is across all product profiles, while selected product view retains its version scope. Results identify reference relationships and deployment alternatives, not confirmed installed packages or CVE verdicts. Open "What to verify for a CVE" for component-specific local checks and evidence links. Do not paste inventory, logs, credentials or private manifests into a public app. No CVE feed, package version comparator or live vulnerability assessment is added here.
+
+Evidence examples:
+- GitLab Linux package version manifest: https://docs.gitlab.com/administration/package_information/
+- GitLab OpenSSL and FIPS exception: https://docs.gitlab.com/omnibus/settings/ssl/openssl_3/
+- GitLab NGINX: https://docs.gitlab.com/omnibus/settings/nginx/
+- OpenShift RHCOS RPM/release FAQ: https://github.com/openshift/os/blob/master/docs/faq.md
+- Red Hat backporting: https://access.redhat.com/security/updates/backporting
+- Keycloak distribution and advisories: https://www.keycloak.org/downloads and https://github.com/keycloak/keycloak/security/advisories
+
+Existing reference links may describe architecture or candidate component roles rather than exact release-level inventories. Treat entries as leads to validate; missing results do not clear a CVE or rule out an installed component.
+
+### Package-to-product screening
+
+Search a component name (IIS, MS SQL, OpenSSL) or a known RPM name (openssl-libs, sqlite-libs, kernel, httpd). Auto mode can return both component reference and separate host/image candidates. Use explicit **Any RHEL RPM name · host review** for an RPM not in the curated starter list; this is a screening question, not proof it exists in RHEL or is installed. Every reverse lookup lists all 20 families with component reference, host/image candidate, or no reference (not a CVE clearance). SQL alone is ambiguous; choose the exact engine.
+
+For RHEL host screening use local RPM package/build evidence and Red Hat's CVE/RHSA, accounting for backports. For RHCOS use node release/image evidence and the applicable OpenShift advisory. Software-only Excel includes the review scope and every family disposition in Instructions. No ports are added, and no versions/inventory are collected. Host profiles are generic reference assumptions, not vendor support certifications or an SBOM.
+
+References: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/package_manifest/baseos-repository ; https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/pdf/package_manifest/index ; https://access.redhat.com/security/cve/ ; https://access.redhat.com/security/updates/backporting ; https://github.com/openshift/os/blob/master/docs/faq.md
