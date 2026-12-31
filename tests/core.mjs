@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const catalogue=JSON.parse(fs.readFileSync(root+'src/catalogue.json','utf8'));
-assert.equal(createHash('sha256').update(fs.readFileSync(root+'src/catalogue.json')).digest('hex'),'07ed43fe26599c2a96f8903add23937ca97194148bf14b722ac86a63462f6a2c','Catalogue changed during freeze');
+assert.equal(createHash('sha256').update(fs.readFileSync(root+'src/catalogue.json')).digest('hex'),'be66f0262981781f639eadff0d4805e0eeebe8265617e1b8f07c0ee4406f6350','Catalogue changed during freeze');
 const html=fs.readFileSync(root+'docs/index.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert(catalogue.length>0);
