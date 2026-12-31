@@ -1,5 +1,9 @@
 # Changelog
 
+## Standard product and agent names (staged)
+- Show Veritas NetBackup in product selectors and role labels; identify Splunk Universal Forwarder, Carbon Black EDR Sensor, SEP Client, Nessus Agent, Dynatrace OneAgent and NetBackup Client explicitly on documented agent paths.
+- Keep logical VM identity, catalogue, port direction and rule IDs unchanged. Draft Excel identifies agents in Purpose and uses human-readable NetBackup role labels. No new port records.
+
 ## GitLab database placement (staged)
 - Default to the Linux package bundled PostgreSQL using a local socket. Hide separate database VM paths and associated VM services from functional, all-port and Architecture views and exports. Separate PostgreSQL remains an explicit optional profile. Other distributed GitLab roles remain conditional.
 - Show database placement and evidence guidance in the draft workbook and workspace.

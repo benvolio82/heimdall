@@ -169,6 +169,33 @@ const key=r=>[r.source,r.destination,r.source_zone,r.destination_zone,r.port,r.p
 function eligible(r){return r.confidence==='Verified'&&r.tenant_clearance==='Yes'&&r.source_zone&&r.destination_zone&&r.port!=='Unknown'&&['TCP','UDP','TCP/UDP'].includes(r.protocol)}
 function dataset(list){if(!Array.isArray(list))throw Error('Expected an array of connection records.');const seen=new Set(),ids=new Set();return list.map((raw,i)=>{try{const r=normal(raw),k=key(r);if(seen.has(k))throw Error('Duplicate connection; consolidate evidence or use a distinct zone.');if(ids.has(r.id))throw Error('Duplicate record ID.');seen.add(k);ids.add(r.id);return r}catch(e){throw Error('Row '+(i+1)+': '+e.message)}})}
 records=dataset(example);
+// Presentation aliases only. Keep canonical role keys, rule IDs and imported pack values intact.
+function roleLabel(n){
+ return n==='NetBackup'||n.startsWith('NetBackup ')?'Veritas '+(n==='NetBackup client'?'NetBackup Client (Agent)':n)
+ :n==='Peer NetBackup media server'?'Peer Veritas NetBackup media server'
+ :n==='Carbon Black EDR sensor'?'Carbon Black EDR Sensor (Agent)'
+ :n==='Dynatrace OneAgent'?'Dynatrace OneAgent (Agent)':n;
+}
+const agentNames={
+ 'Carbon Black':'Carbon Black EDR Sensor (Agent)',SEPM:'SEP Client (Agent)',
+ Tenable:'Nessus Agent',Splunk:'Splunk Universal Forwarder (Agent)',
+ Dynatrace:'Dynatrace OneAgent (Agent)',NetBackup:'Veritas NetBackup Client (Agent)'
+};
+function agentFor(r){
+ const ref=inheritedReference.get(r)||r;
+ if(!originalReference(ref))return null;
+ const n=Number(ref.id.slice(2));
+ const family=[3,13,119].includes(n)?'Carbon Black':[4,5,14,15].includes(n)?'SEPM':[6,16].includes(n)?'Tenable':[7,8,17,18].includes(n)?'Splunk':n===130?'Dynatrace':[134,135,136,137].includes(n)?'NetBackup':'';
+ return family?{side:[134,135].includes(n)?'destination':'source',label:agentNames[family]}:null;
+}
+function endpointLabel(r,side){
+ const name=roleLabel(r[side]),agent=agentFor(r);
+ return agent?.side===side&&name!==agent.label?name+' · '+agent.label:name;
+}
+function purposeLabel(r){
+ const agent=agentFor(r);
+ return agent?agent.label+' · '+r.purpose:r.purpose;
+}
 function e(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}
 function button(text,fn){let b=e('button',text);b.type='button';b.onclick=fn;return b}
 function feedback(s,error=false){$('feedback').textContent=s;$('feedback').className=error?'alert':'muted'}
@@ -216,7 +243,7 @@ function diagnosis(r,q=''){
 function searchConnection(r,q){
  if(!q)return true;
  if(/^\d{1,5}$/.test(q)){const [a,b]=r.port.split('-').map(Number);return (+q>=a&&+q<=(b||a))||errorExamples(r).some(x=>x.aliases.some(a=>normSearch(a)===q));}
- const direct=[r.id,...['source','destination','source_zone','destination_zone','port','protocol','purpose','story','impact','diagnostics','confidence','tenant_clearance','requirement','remarks'].map(k=>r[k]),...useCases(r)];
+ const direct=[r.id,endpointLabel(r,'source'),endpointLabel(r,'destination'),...['source','destination','source_zone','destination_zone','port','protocol','purpose','story','impact','diagnostics','confidence','tenant_clearance','requirement','remarks'].map(k=>r[k]),...useCases(r)];
  const hay=normSearch([...direct,...errorExamples(r).flatMap(x=>[x.label,...x.aliases])].join(' '));
  const terms=normSearch(q).split(' ').filter(Boolean);return terms.length>0&&terms.every(t=>/^\d+$/.test(t)?(' '+hay+' ').includes(' '+t+' '):hay.includes(t));
 }
@@ -271,10 +298,10 @@ function renderImpact(){
  group('Possible two-step paths to investigate',result.paths,p=>{const x=e('div',undefined,'item');x.append(e('b',p.client+' → '+p.via+' → '+p.component),e('div',p.unconfirmed?'Zone unspecified in one or more steps; continuity unconfirmed.':'Matching logical role and zone; actual deployment unconfirmed.','muted'),e('div','First connection: '+p.first.map(r=>r.id+' · '+r.purpose).join('; '),'muted'),e('div','Second connection: '+p.second.map(r=>r.id+' · '+r.purpose).join('; '),'muted'),e('p','Check whether the first connection actually relies on the second. No cascading impact established.','muted'));return x});
 }
 
-function redraw(){const nodes=[...new Set(records.flatMap(r=>[r.source,r.destination]))].sort();if(focus&&!nodes.includes(focus))focus='';if(!focus&&nodes.length)focus=nodes[0];$('focus').replaceChildren(...nodes.map(n=>{let o=e('option',n);o.value=n;return o}));$('focus').value=focus;$('packName').textContent=name+(dirty?' • unsaved changes':'');$('count').textContent=records.length;$('components').textContent=nodes.length;$('verified').textContent=records.filter(r=>r.confidence==='Verified').length;$('eligible').textContent=records.filter(eligible).length;
+function redraw(){const nodes=[...new Set(records.flatMap(r=>[r.source,r.destination]))].sort();if(focus&&!nodes.includes(focus))focus='';if(!focus&&nodes.length)focus=nodes[0];$('focus').replaceChildren(...nodes.map(n=>{let o=e('option',roleLabel(n));o.value=n;return o}));$('focus').value=focus;$('packName').textContent=name+(dirty?' • unsaved changes':'');$('count').textContent=records.length;$('components').textContent=nodes.length;$('verified').textContent=records.filter(r=>r.confidence==='Verified').length;$('eligible').textContent=records.filter(eligible).length;
 const rows=selected();$('checklistNote').textContent=focus==='Windows tenant VM'?'Review installed agents, configured receiver and update service, domain requirements and remote management. Sysmon is local event collection; use configured forwarder.':focus==='RHEL tenant VM'?'Review installed agents, configured receiver, repository and remote management. AD/SSSD rows apply only when domain integration is configured. Local audit logs use the configured collector.':focus==='AAP execution node'?'Documented managed-host and mesh examples only. Local tasks originate from the actual execution environment; delegated tasks originate from their configured host. Select only configured connections and mesh peers.':'';renderGraph(rows);renderDependencyList(rows);$('details').replaceChildren();$('rows').replaceChildren();
-for(const r of rows){const card=e('div',undefined,'item');card.append(e('b',r.source+' → '+r.destination),e('span',r.port+' / '+r.protocol+'  ','muted'),badge(r),e('div','Requirement: '+r.requirement,'muted'),e('div','Use case: '+useCases(r).join(' / '),'muted'));if(view==='impact'||view==='diagnostics'){renderDiagnosis(card,r);$('details').append(card);continue;}card.append(e('p',r.purpose||'Not documented.'));if(r.remarks)card.append(e('div','Applicability: '+r.remarks,'muted'));if(r.evidence_scope)card.append(e('div','Evidence scope: '+r.evidence_scope,'muted'));if(r.evidence){const link=e('a','Open evidence reference','muted');try{const u=new URL(r.evidence);if(u.protocol==='https:'){link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';card.append(link)}else card.append(e('div',r.evidence,'muted'))}catch{card.append(e('div',r.evidence,'muted'))}}else card.append(e('div','No evidence recorded','muted'));$('details').append(card);}
-for(const r of selected(true)){const tr=e('tr');const pick=e('td');const cb=e('input');cb.type='checkbox';cb.setAttribute('data-rule-id',r.id);cb.checked=chosen.has(r.id);cb.setAttribute('aria-label','Select '+r.source+' to '+r.destination+' '+r.port);cb.onchange=()=>{cb.checked?chosen.add(r.id):chosen.delete(r.id);updateChosen()};pick.append(cb);const first=e('td');first.append(e('b',r.source),e('div','→ '+r.destination),e('div',(r.source_zone||'?')+' → '+(r.destination_zone||'?'),'muted'));const conf=e('td');conf.append(badge(r));const act=e('td');act.append(button('Edit',()=>openEditor(r)));for(const cell of [pick,first,e('td',r.port+' / '+r.protocol),(()=>{const x=e('td',r.purpose);x.append(e('div','Use case: '+useCases(r).join(' / '),'muted'),e('div','Requirement: '+r.requirement,'muted'));if(r.remarks)x.append(e('div',r.remarks,'muted'));return x})(),e('td',r.tenant_clearance+(eligible(r)?' • ready':'')),conf,act])tr.append(cell);$('rows').append(tr)}
+for(const r of rows){const card=e('div',undefined,'item');card.append(e('b',endpointLabel(r,'source')+' → '+endpointLabel(r,'destination')),e('span',r.port+' / '+r.protocol+'  ','muted'),badge(r),e('div','Requirement: '+r.requirement,'muted'),e('div','Use case: '+useCases(r).join(' / '),'muted'));if(view==='impact'||view==='diagnostics'){renderDiagnosis(card,r);$('details').append(card);continue;}card.append(e('p',r.purpose||'Not documented.'));if(r.remarks)card.append(e('div','Applicability: '+r.remarks,'muted'));if(r.evidence_scope)card.append(e('div','Evidence scope: '+r.evidence_scope,'muted'));if(r.evidence){const link=e('a','Open evidence reference','muted');try{const u=new URL(r.evidence);if(u.protocol==='https:'){link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';card.append(link)}else card.append(e('div',r.evidence,'muted'))}catch{card.append(e('div',r.evidence,'muted'))}}else card.append(e('div','No evidence recorded','muted'));$('details').append(card);}
+for(const r of selected(true)){const tr=e('tr');const pick=e('td');const cb=e('input');cb.type='checkbox';cb.setAttribute('data-rule-id',r.id);cb.checked=chosen.has(r.id);cb.setAttribute('aria-label','Select '+r.source+' to '+r.destination+' '+r.port);cb.onchange=()=>{cb.checked?chosen.add(r.id):chosen.delete(r.id);updateChosen()};pick.append(cb);const first=e('td');first.append(e('b',endpointLabel(r,'source')),e('div','→ '+endpointLabel(r,'destination')),e('div',(r.source_zone||'?')+' → '+(r.destination_zone||'?'),'muted'));const conf=e('td');conf.append(badge(r));const act=e('td');act.append(button('Edit',()=>openEditor(r)));for(const cell of [pick,first,e('td',r.port+' / '+r.protocol),(()=>{const x=e('td',r.purpose);x.append(e('div','Use case: '+useCases(r).join(' / '),'muted'),e('div','Requirement: '+r.requirement,'muted'));if(r.remarks)x.append(e('div',r.remarks,'muted'));return x})(),e('td',r.tenant_clearance+(eligible(r)?' • ready':'')),conf,act])tr.append(cell);$('rows').append(tr)}
 if($('impactPanel').open)renderImpact();else $('impactFocus').textContent=focus||'No component selected';updateChosen();if(!rows.length)$('details').append(e('p','No matching direct connections.','empty'));if(!selected(true).length){const tr=e('tr'),td=e('td','No matching connections.');td.colSpan=7;tr.append(td);$('rows').append(tr)}
 }
 function updateChosen(){const n=records.filter(r=>chosen.has(r.id)).length;$('draft').textContent='Export '+n+' selected (Excel)';$('draft').disabled=!n;$('draftAll').textContent='Export all '+records.length+' rules (Excel)';$('draftAll').disabled=!records.length;}
@@ -322,7 +349,7 @@ fam.innerHTML=`<nav id="exploreModes" aria-label="Explore connectivity"><button 
 <strong>Products</strong><div class="pickGrid" id="productPicks"></div>
 <label><input type="checkbox" id="includeFunctional">Include functional paths</label>
 <strong>VM services</strong><div class="pickGrid" id="servicePicks"></div>
-<small>One VM per role assumed. Includes alternative listeners. Nutanix and OpenShift cover core services only. ServiceNow and NetBackup use RHEL here. Review each agent locally.</small></div>
+<small>One VM per role assumed. Includes alternative listeners. Nutanix and OpenShift cover core services only. ServiceNow and Veritas NetBackup use RHEL here. Review each agent locally.</small></div>
 <select id="familySelect" aria-label="Product family"></select><select id="version" aria-label="AAP deployment"><option value="26">2.6 · Containerised</option><option value="24">2.4 · RPM on VMs</option></select>
 <div id="gitlabDBPanel" hidden><label for="gitlabDB">GitLab database placement</label><select id="gitlabDB" aria-label="GitLab database placement"><option value="bundled">Bundled · local PostgreSQL</option><option value="external">Separate PostgreSQL VM</option></select><small id="gitlabDBNote"></small></div>
 <div id="vmControls" hidden>
@@ -364,11 +391,11 @@ $('gitlabDB').value='bundled';$('gitlabDB').onchange=()=>{selectedPath='';render
 $('version').onchange=renderFamily;
 let builtIn=true;
 
-for(const k of Object.keys(familyPatterns))$('familySelect').append(e('option',k));$('familySelect').value='AAP';
+for(const k of Object.keys(familyPatterns)){const o=e('option',roleLabel(k));o.value=k;$('familySelect').append(o)}$('familySelect').value='AAP';
 const layers=[
  ['Core · DNS & time',[11,12]],['Identity · Active Directory',[79,80,81,82,83,84,85]],
  ['Packages · RHEL repository',[28,29]],['Security · EDR, SEP & Tenable',[13,14,15,16]],
- ['Observability · logs & metrics',[17,18,19,20,130]],['Backup · NetBackup 10.4',[134,135,136,137]]
+ ['Observability · logs & metrics',[17,18,19,20,130]],['Backup · Veritas NetBackup 10.4',[134,135,136,137]]
 ];
 // Host assumptions are for draft planning. Deliberately exclude clients, API
 // aliases, external targets and agent processes from the VM role list.
@@ -387,7 +414,7 @@ const deployments={
 const windowsLayers=[
  ['Core · DNS & time',[1,2]],['Identity · Active Directory',[21,22,23,24,25,75,76,77,78]],
  ['Packages · WSUS',[26,27]],['Security · EDR, SEP & Tenable',[3,4,5,6]],
- ['Observability · logs & metrics',[7,8,9,10,130]],['Backup · NetBackup 10.4',[134,135,136,137]]
+ ['Observability · logs & metrics',[7,8,9,10,130]],['Backup · Veritas NetBackup 10.4',[134,135,136,137]]
 ];
 const ownServices={'Carbon Black':[3,13],SEPM:[4,5,14,15],WSUS:[26,27],Tenable:[6,16],
  Splunk:[7,8,17,18],SolarWinds:[9,10,19,20],Dynatrace:[130],NetBackup:[134,135,136,137],OpenShift:[12]};
@@ -684,12 +711,12 @@ function renderLayers(){
  $('profileDownloads').hidden=!builtIn;
  $('hostType').hidden=!builtIn||!['ServiceNow','NetBackup'].includes(k);
  $('platformTitle').textContent=hostType()+' · platform services';
- $('profileTitle').textContent=aap&&builtIn?profileNames[$('version').value]:k+(builtIn?' · '+hostType():'');
+ $('profileTitle').textContent=aap&&builtIn?profileNames[$('version').value]:roleLabel(k)+(builtIn?' · '+hostType():'');
  $('familyScope').hidden=!builtIn;$('layerPanel').hidden=!active;
  const sel=$('vmRole'),prior=sel.value;
  const roles=rolesFor(baseFamily()).sort();
- const all=e('option','All '+k+' roles');all.value='';sel.replaceChildren(all);
- for(const name of roles){const o=e('option',name);o.value=name;sel.append(o)}
+ const all=e('option','All '+roleLabel(k)+' roles');all.value='';sel.replaceChildren(all);
+ for(const name of roles){const o=e('option',roleLabel(name));o.value=name;sel.append(o)}
  sel.value=roles.includes(prior)?prior:'';
  const options=$('familyOptions');options.replaceChildren();if(!active)return;
  for(const [name,ids] of layerOptions()){
@@ -701,7 +728,7 @@ function renderLayers(){
   for(const r of refs){
    const l=e('label'),cb=e('input');cb.type='checkbox';cb.setAttribute('data-rule-id',r.id);cb.checked=enabledBaseline.has(r.id);
    cb.onchange=()=>{openLayers.add(name);cb.checked?enabledBaseline.add(r.id):enabledBaseline.delete(r.id);renderFamily()};
-   const caption=e('span',r.id==='H-130'?'Dynatrace OneAgent':r.purpose);caption.append(e('small',(isVM(r.source)?'→ '+r.destination:'← '+r.source)+' · '+r.port+'/'+r.protocol,'muted'));
+   const caption=e('span',purposeLabel(r));caption.append(e('small',(isVM(r.source)?'→ '+roleLabel(r.destination):'← '+roleLabel(r.source))+' · '+r.port+'/'+r.protocol,'muted'));
    l.append(cb,caption);d.append(l);
   }
   options.append(d);
@@ -721,7 +748,7 @@ function integrations(v){
  const out=[],controller='AAP automation controller',entry=v==='24'?controller:'AAP platform gateway';
  const guide=referenceRoot+'2.4/pdf/automation_controller_user_guide/Red_Hat_Ansible_Automation_Platform-2.4-Automation_controller_user_guide-en-US.pdf';
  function link(from,to,source,destination,purpose,evidence,port='443',scope='HTTPS default assumed. Confirm the configured URL and source host.'){
-  const label=from+' → '+to;
+  const label=roleLabel(from)+' → '+roleLabel(to);
   const r={id:'LINK-'+v+'-'+out.length,source,destination,port,protocol:'TCP',purpose,story:label,
    impact:'May interrupt '+purpose,confidence:'Candidate',tenant_clearance:'Unknown',requirement:'Conditional',
    owner:'',source_zone:'',destination_zone:'',evidence,evidence_scope:scope,remarks:'Planning scenario only. '+scope};
@@ -769,7 +796,7 @@ function choosePair(a,b){
  $('fromProduct').value=a;$('toProduct').value=b;$('direction').value='both';
 }
 for(const key of ['fromProduct','toProduct']){
- for(const p of products)$(key).append(e('option',p));
+ for(const p of products){const o=e('option',roleLabel(p));o.value=p;$(key).append(o)}
  $(key).onchange=()=>{
   if($('fromProduct').value===$('toProduct').value)$(key==='fromProduct'?'toProduct':'fromProduct').value=$(key).value==='AAP'?'GitLab':'AAP';
   renderFamily();
@@ -787,7 +814,7 @@ for(const mode of ['single','pair','plan','vm'])$(mode+'Mode').onclick=()=>setEx
 function choices(id,options,selected){
  const box=$(id);box.replaceChildren();
  for(const p of options){
-  const b=button(p,()=>{selected.has(p)?selected.delete(p):selected.add(p);$('scenario').value='';renderFamily()});
+  const b=button(roleLabel(p),()=>{selected.has(p)?selected.delete(p):selected.add(p);$('scenario').value='';renderFamily()});
   b.setAttribute('aria-pressed',String(selected.has(p)));box.append(b);
  }
 }
@@ -919,10 +946,10 @@ function renderVM(){
  const services=$('vmServices');services.replaceChildren();
  $('vmEdit').hidden=h.profile<3;
  $('vmInfo').textContent=profile.ids.size+' services · '+[...vmPlans.values()].flatMap(x=>x.hosts).filter(x=>x.profile===h.profile).length+' assigned VMs across opened plans. '+(h.profile<3?'Copy to customise.':'Edits affect all linked VMs in both versions.');
- $('vmPreview').textContent=vmServices.filter(s=>profile.ids.has(s.id)).map(({ref:r})=>(isVM(r.source)?'→ '+r.destination:'← '+r.source)+' '+r.port).join(' · ')||'No platform services';
+ $('vmPreview').textContent=vmServices.filter(s=>profile.ids.has(s.id)).map(({ref:r})=>(isVM(r.source)?'→ '+roleLabel(r.destination):'← '+roleLabel(r.source))+' '+r.port+(agentFor(r)?' · '+agentFor(r).label:'')).join(' · ')||'No platform services';
  if(h.profile>=3)for(const [group] of layers){
   services.append(e('strong',group));
-  for(const {ref:r,id} of vmServices.filter(s=>s.group===group))vmCheck(services,(isVM(r.source)?'→ '+r.destination:'← '+r.source)+' · '+r.port+'/'+r.protocol+' · '+r.purpose,profile.ids,id);
+  for(const {ref:r,id} of vmServices.filter(s=>s.group===group))vmCheck(services,(isVM(r.source)?'→ '+roleLabel(r.destination):'← '+roleLabel(r.source))+' · '+r.port+'/'+r.protocol+' · '+purposeLabel(r),profile.ids,id);
  }
 }
 function vmSummary(rs){
@@ -957,7 +984,7 @@ function renderExplorer(){
  if(explorer==='vm'){renderVM();return}
  const picks=pair?[$('fromProduct').value,$('toProduct').value]:[...planProducts];
  $('version').hidden=!picks.includes('AAP');
- $('profileTitle').textContent=pair?picks.join(' ↔ '):picks.length+' products';
+ $('profileTitle').textContent=pair?picks.map(roleLabel).join(' ↔ '):picks.length+' products';
  if(!pair){choices('productPicks',products,planProducts);choices('servicePicks',categories,serviceLayers)}
 }
 function routeSummary(rs){
@@ -978,7 +1005,7 @@ function routeSummary(rs){
  if(!links.length)box.append(e('p',warn));
  if(explorer==='plan'){
   const missing=[...planProducts].filter(k=>!links.some(r=>[integrationMeta.get(r).from,integrationMeta.get(r).to].includes(k)));
-  if(missing.length&&links.length)box.append(e('small','No direct integration mapped for '+missing.join(', ')+'.'));
+  if(missing.length&&links.length)box.append(e('small','No direct integration mapped for '+missing.map(roleLabel).join(', ')+'.'));
   if(planProducts.has('CyberArk'))box.append(e('small','CyberArk covers CCP lookup only. Internal and VM service paths are unavailable.'));
  }
  $('familySummary').textContent=links.length+' integration · '+rs.filter(r=>planGroup.has(r)).length+' functional · '+rs.filter(r=>inheritedReference.has(r)).length+' platform · '+planningGroups(rs).length+' draft rows. Confirm initiators, URLs and alternatives. Coverage is partial.';
@@ -993,7 +1020,7 @@ function mapGroup(r){
 }
 function mapTextMatch(r){
  const q=$('mapSearch').value.trim().toLowerCase();
- return !q||[r.source,r.destination,r.port,r.protocol,r.purpose,mapGroup(r)].join(' ').toLowerCase().includes(q);
+ return !q||[endpointLabel(r,'source'),endpointLabel(r,'destination'),r.port,r.protocol,r.purpose,mapGroup(r)].join(' ').toLowerCase().includes(q);
 }
 function visibleMapRows(rs){return rs.filter(r=>!collapsedGroups.has(mapGroup(r))&&mapTextMatch(r))}
 $('mapSearch').oninput=()=>{selectedPath='';renderFamily()};
@@ -1056,10 +1083,10 @@ function renderMapControls(rs,k){
  }
  $('groupSummary').textContent='Component groups · '+[...groups.keys()].filter(g=>!collapsedGroups.has(g)).length+'/'+groups.size+' expanded · '+visibleMapRows(rs).length+'/'+rs.length+' paths visible';
  const select=$('connectionSelect'),none=e('option','Highlight a connection');none.value='';select.replaceChildren(none);
- for(const r of rs){const o=e('option',r.source+' → '+r.destination+' · '+r.port+'/'+r.protocol);o.value=r.id;select.append(o)}
+ for(const r of rs){const o=e('option',endpointLabel(r,'source')+' → '+endpointLabel(r,'destination')+' · '+r.port+'/'+r.protocol);o.value=r.id;select.append(o)}
  select.value=selectedPath;$('clearHighlight').disabled=!selectedPath;
  const r=rs.find(x=>x.id===selectedPath),d=$('connectionDetail');d.hidden=!r;d.replaceChildren();
- if(r){d.append(e('strong',r.source+' → '+r.destination+' · '+r.port+' / '+r.protocol),e('div',r.purpose+' · '+r.requirement+' · '+r.confidence));const link=sourceLink(r.evidence,'Evidence');if(link)d.append(link);if(explorer!=='single')d.append(e('div',r.impact),e('small',r.remarks))}
+ if(r){d.append(e('strong',endpointLabel(r,'source')+' → '+endpointLabel(r,'destination')+' · '+r.port+' / '+r.protocol),e('div',r.purpose+' · '+r.requirement+' · '+r.confidence));const link=sourceLink(r.evidence,'Evidence');if(link)d.append(link);if(explorer!=='single')d.append(e('div',r.impact),e('small',r.remarks))}
 }
 $('connectionSelect').onchange=()=>selectPath($('connectionSelect').value);
 $('clearHighlight').onclick=()=>selectPath('');
@@ -1095,11 +1122,11 @@ function drawOverview(rs,k){
   add('path',{d:'M0 0 L7 4 L0 8 Z',fill},undefined,marker);
  });
  const nodes=[],labels=[];mapLabelById=new Map();
- function node(name,x,y,w=220,h=46,group=false){nodes.push({name,x,y,w,h,group})}
+ function node(name,x,y,w=220,h=46,group=false,agent=''){nodes.push({name,x,y,w,h,group,agent})}
  function edge(rows,d,x,y,i=0){
   const r=rows[0],label=r.port+' / '+r.protocol;
   const line=add('path',{d,fill:'none',stroke:colors[i],'stroke-width':1.7,'marker-end':'url(#arrow'+i+')','data-count':rows.length});
-  add('title',{},rows.map(v=>v.source+' → '+v.destination+' · '+label+' · '+v.purpose).join('\n'),line);
+  add('title',{},rows.map(v=>endpointLabel(v,'source')+' → '+endpointLabel(v,'destination')+' · '+label+' · '+v.purpose).join('\n'),line);
   const active=rows.some(v=>v.id===selectedPath);
   line.setAttribute('class',active?'path-selected':selectedPath?'path-muted':'');
   labels.push({label,x,y,i,count:rows.length,rows,active});
@@ -1247,19 +1274,23 @@ function drawOverview(rs,k){
   for(const [key,rows] of shared){
    const ref=inheritedReference.get(rows[0]);
    const outbound=isVM(ref.source),y=bottom+27;
-   node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+(explorer==='vm'?' VMs':' '+k+' roles'),outbound?180:900,y,330,42,rows.length>1);
+   node(rows.length===1?(outbound?rows[0].source:rows[0].destination):rows.length+(explorer==='vm'?' VMs':' '+roleLabel(k)+' roles'),outbound?180:900,y,330,42,rows.length>1,agentFor(ref)?.label||'');
    node(outbound?ref.destination:ref.source,outbound?900:180,y,330,42);
    edge(rows,'M345 '+y+' H735',540,y,2);bottom+=54;
   }
  }
- for(const {name,x,y,w,h,group} of nodes){
+ for(const {name,x,y,w,h,group,agent} of nodes){
   add('rect',{class:'map-node','data-component':name,x:x-w/2,y:y-h/2,width:w,height:h,rx:8,fill:name===focus?'#bde8df':'#eef5f6',stroke:'#9db4b7'});
   const bundled=connected&&k==='GitLab'&&name==='GitLab'&&$('gitlabDB').value!=='external';
-  const t=add('text',{x,y:y+(bundled?-3:5),'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#20323c'},name);
+  const display=roleLabel(name);
+  const sub=agent||((explorer==='single'&&['Windows tenant VM','RHEL tenant VM'].includes(name)&&agentNames[k]&&functional.some(r=>agentFor(r)?.label===agentNames[k]&&r[agentFor(r).side]===name))?agentNames[k]||'':'');
+  const subtitle=sub&&sub!==display?sub:'';
+  const t=add('text',{x,y:y+(bundled||subtitle?-3:5),'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#20323c'},display);
+  if(subtitle){const a=add('text',{x,y:y+14,'text-anchor':'middle','font-size':11,fill:'#425969'},subtitle);if(subtitle.length*6>w-18){a.setAttribute('textLength',w-18);a.setAttribute('lengthAdjust','spacingAndGlyphs')}}
   if(bundled)add('text',{x,y:y+17,'text-anchor':'middle','font-size':11,fill:'#425969'},'Bundled PostgreSQL · local socket');
-  if(name.length*8>w-18){t.setAttribute('textLength',w-18);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  if(display.length*8>w-18){t.setAttribute('textLength',w-18);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
   if(group)continue;
-  t.style.cursor='pointer';t.setAttribute('tabindex','0');t.setAttribute('role','button');t.setAttribute('aria-label','Inspect '+name);
+  t.style.cursor='pointer';t.setAttribute('tabindex','0');t.setAttribute('role','button');t.setAttribute('aria-label','Inspect '+display+(subtitle?' · '+subtitle:''));
   t.onclick=()=>{focus=name;lastFamilyFocus=name;redraw()};
   t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t.onclick()}};
  }
@@ -1272,7 +1303,7 @@ function drawOverview(rs,k){
   t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();t.onclick()}};
  }
  svg.setAttribute('viewBox','0 0 1080 '+(bottom+6));svg.setAttribute('width',1080);svg.setAttribute('height',bottom+6);
- svg.setAttribute('aria-label',k+' network overview with destination ports and transport');
+ svg.setAttribute('aria-label',roleLabel(k)+' network overview with destination ports and transport');
  $('familyGraph').replaceChildren(svg);syncMapZoom(svg);updateViewMode();
 }
 
@@ -1286,8 +1317,8 @@ if(rs.length&&!visible.length)list.append(e('p','No visible paths. Expand a grou
 if(!rs.length&&multi)return;
 if(!rs.length)list.append(e('p',$('layerView').value==='platform'&&!$('layerPanel').hidden?'Select a service to see platform paths.':'No matching connections in this pack.','muted'));
 else list.append(e('p','Initiator → destination port / transport → receiver. Each arrow is a separate connection.','muted'));
-function endpoint(n){
- const b=button(n,()=>{focus=n;lastFamilyFocus=n;redraw()});
+function endpoint(n,label){
+ const b=button(label||roleLabel(n),()=>{focus=n;lastFamilyFocus=n;redraw()});
  if(n===focus)b.className='active';
  return b;
 }
@@ -1301,7 +1332,7 @@ for(const r of [...visible].sort((a,b)=>a.source.localeCompare(b.source)||a.dest
  const note=e('small',(integrationMeta.has(r)?'Integration · ':inheritedReference.has(r)?'Platform · ':profileUse.has(r)?'Functional · '+profileUse.get(r)+' · ':'Functional · ')+r.purpose+' · '+r.requirement+' · '+r.confidence+' ','flow-note');
  const link=sourceLink(r.evidence,'Evidence');if(link)note.append(link);
  if(integrationMeta.has(r))note.append(e('div',r.evidence_scope));
- row.append(endpoint(r.source),port,endpoint(r.destination),note);list.append(row);
+ row.append(endpoint(r.source,endpointLabel(r,'source')),port,endpoint(r.destination,endpointLabel(r,'destination')),note);list.append(row);
 }}
 $('layerView').onchange=$('vmRole').onchange=renderFamily;
 $('clearLayers').onclick=()=>{resetLayers();renderFamily()};
@@ -1339,9 +1370,9 @@ function workbook(rs){
 const master=[['Source','Destination','Port','Protocol','Reason','Use Case']];
 const report=vmReports.get(rs);
 const profiled=rs.some(r=>profileOf.has(r));
-const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=(profileOf.has(r)?profileOf.get(r).split(' · ')[0]+' ':'')+rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');if(profiled)master.push([r.source,r.destination,r.port,p,profileOf.get(r)+' · Draft / '+req+' · '+[...new Set(rr.map(x=>x.purpose))].join(' / '),[...new Set(rr.flatMap(labelsFor))].join(' / ')]);
-pm.push([rid,r.source,'',r.destination,'',r.port,p,[...new Set(rr.map(x=>x.purpose))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,x.source,x.source_zone,x.destination,x.destination_zone,x.port,p,x.purpose,x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
-const instructions=[['Item','Instructions'],['Purpose','Draft firewall clearance matrix. Generic role labels, not architecture.'],['Before forum','Use PM Matrix as the sole IP/CIDR entry sheet. Join by Rule ID to Engineering Detail for conditions and evidence. Confirm source/destination and port; populate addresses only in approved local storage.'],['Unknown / alternatives','Resolve unknown values and choose applicable alternatives. Do not request every candidate.'],['Requirement','Conditional means applicability must be established; Mandatory and Optional are local assessments, not approval. Mixed labels require review.'],['Validation','Owner-attested verified records still require local review and approval.'],['Scope','Selection does not approve a firewall rule. Impact describes a possible first-level symptom, not a confirmed root cause. No live connectivity testing.'],['Deduplication','TCP and UDP split; exact role, zone, port and transport matches grouped in PM Matrix. Engineering Detail retains each contributing record. Overlapping ranges and IP-level duplicates require local review.'],['Use Case','Possible generic planning contexts only. Grouped rows list all contributing labels; Engineering Detail retains labels per record. Unclassified (local) requires a local owner assessment. Not an approval.']];
+const labelsFor=x=>layerByRow.has(x)?['Platform · '+layerByRow.get(x),...useCases(x)]:useCases(x);const pm=[['Rule ID','Source role','Source IP/CIDR','Destination role','Destination IP/CIDR','Destination port','Transport','Purpose','Owner / reviewer','Status','Requirement','Source zone','Destination zone','Use Case']];const rows=[['Rule ID','Source role','Source zone','Destination role','Destination zone','Destination port','Transport','Purpose','Affected function / story','If connection fails','Applicability / conditions','Action','Validation status','Tenant clearance','Owner','Reference','Evidence scope','Remarks','Requirement','Use Case','Catalogue record ID']];for(const g of planningGroups(rs)){const {p,records:rr}=g,r=rr[0],rid=(profileOf.has(r)?profileOf.get(r).split(' · ')[0]+' ':'')+rr.map(x=>x.id).sort()[0]+'-'+p,status=rr.every(eligible)?'Owner-attested; review':'DRAFT — not approved',req=[...new Set(rr.map(x=>x.requirement))].join(' / ');if(profiled)master.push([roleLabel(r.source),roleLabel(r.destination),r.port,p,profileOf.get(r)+' · Draft / '+req+' · '+[...new Set(rr.map(purposeLabel))].join(' / '),[...new Set(rr.flatMap(labelsFor))].join(' / ')]);
+pm.push([rid,roleLabel(r.source),'',roleLabel(r.destination),'',r.port,p,[...new Set(rr.map(purposeLabel))].join('; '),[...new Set(rr.map(x=>x.owner).filter(Boolean))].join('; '),status,req,r.source_zone,r.destination_zone,[...new Set(rr.flatMap(labelsFor))].join(' / ')]);for(const x of rr)rows.push([rid,roleLabel(x.source),x.source_zone,roleLabel(x.destination),x.destination_zone,x.port,p,purposeLabel(x),x.story,x.impact,x.remarks,eligible(x)?'Owner review before submission':'Validate applicability / endpoint',status,x.tenant_clearance,x.owner,x.evidence,x.evidence_scope,'Complete IPs on PM Matrix tab only. Do not submit unknown ports as clearance requests.',x.requirement,labelsFor(x).join(' / '),x.id])}
+const instructions=[['Item','Instructions'],['Purpose','Draft firewall clearance matrix. Generic role labels, not architecture. Agent names appear in Purpose; VM roles remain the actual firewall endpoints.'],['Before forum','Use PM Matrix as the sole IP/CIDR entry sheet. Join by Rule ID to Engineering Detail for conditions and evidence. Confirm source/destination and port; populate addresses only in approved local storage.'],['Unknown / alternatives','Resolve unknown values and choose applicable alternatives. Do not request every candidate.'],['Requirement','Conditional means applicability must be established; Mandatory and Optional are local assessments, not approval. Mixed labels require review.'],['Validation','Owner-attested verified records still require local review and approval.'],['Scope','Selection does not approve a firewall rule. Impact describes a possible first-level symptom, not a confirmed root cause. No live connectivity testing.'],['Deduplication','TCP and UDP split; exact role, zone, port and transport matches grouped in PM Matrix. Engineering Detail retains each contributing record. Overlapping ranges and IP-level duplicates require local review.'],['Use Case','Possible generic planning contexts only. Grouped rows list all contributing labels; Engineering Detail retains labels per record. Unclassified (local) requires a local owner assessment. Not an approval.']];
 if(rs.some(r=>profileOf.get(r)?.includes('Architecture')))instructions.push(['Coverage','Partial planning scenarios only. Confirm actual job origin and listeners. Missing paths do not imply no rules are needed. CyberArk covers CCP lookup only.']);
 if(rs.some(r=>profileOf.get(r)?.includes('Bundled PostgreSQL')))instructions.push(['GitLab database','Bundled PostgreSQL on the GitLab host uses a local socket by default. Separate database paths and VM baseline excluded. If an external component uses a TCP-enabled bundled database, confirm target and port separately. Other remote GitLab roles remain conditional. https://docs.gitlab.com/administration/package_information/defaults/']);
 if(profiled)instructions.push(['Master Matrix','Draft role-based reference. Filter Reason by deployment. Confirm selected alternatives, HA peers and temporary installer access separately. Excludes custom integrations and unmodelled topology.']);
