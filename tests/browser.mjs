@@ -297,6 +297,19 @@ try{
  assert.equal(await evaluate("document.querySelectorAll('.map-port').length"),20);
  console.log('PASS overview port labels, non-overlapping boxes and directed connections');
  console.log('PASS JSON backup, browser pack replacement, stale baseline reset');
+
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("optionsByFamily.clear();dbByFamily.clear();showControls(true);$('familySelect').value='CyberArk';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('overviewView').click()");
+  assert(await evaluate("familyData().some(r=>r.destination==='CyberArk Vault'&&r.port==='1858')&&familyData().every(r=>r.destination!=='CyberArk DR Vault')"));
+  await evaluate("document.querySelector('[data-variant=CyberArk-dr]').click();document.querySelector('[data-variant=CyberArk-html5]').click();$('fitMap').click()");
+  assert(await evaluate("familyData().some(r=>r.source==='CyberArk HTML5 Gateway'&&r.port==='3389')&&$('familyGraph').querySelector('.map-port')!==null&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('familySelect').value='Keycloak / SSO';$('familySelect').onchange();$('keycloakDB').value='mssql';$('keycloakDB').onchange();document.querySelector('[data-variant=\"Keycloak / SSO-cluster\"]').click();$('fitMap').click()");
+  assert(await evaluate("familyData().filter(r=>r.destination==='Microsoft SQL Server'&&r.port==='1433').length===2&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('familySelect').value='Microsoft CA';$('familySelect').onchange();document.querySelector('[data-variant=\"Microsoft CA-web\"]').click();document.querySelector('[data-variant=\"Microsoft CA-remoteweb\"]').click();document.querySelector('[data-variant=\"Microsoft CA-ocsp\"]').click();$('fitMap').click()");
+  assert(await evaluate("familyData().some(r=>r.source==='CA Web Enrollment'&&r.port==='135')&&familyData().some(r=>r.destination==='CA Online Responder')&&document.documentElement.scrollWidth<=innerWidth"));
+ }
+ console.log('PASS CyberArk, Keycloak and Microsoft CA profile selection and diagrams at 320/390/768/1360px');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  // Fresh handset load, with filters closed and readable port paths by default.
  for(const width of [320,390,430]){
@@ -408,6 +421,19 @@ try{
  assert(!softwareBytes.includes(Buffer.from('VAR-')));
  console.log('PASS SEPM and WSUS variant changes, reverse dependency software overlay and downloads on phone and desktop');
 
+
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("optionsByFamily.clear();dbByFamily.clear();showControls(true);$('familySelect').value='CyberArk';$('familySelect').onchange();$('familyScope').value='all';$('familyScope').onchange();$('overviewView').click()");
+  assert(await evaluate("familyData().some(r=>r.destination==='CyberArk Vault'&&r.port==='1858')&&familyData().every(r=>r.destination!=='CyberArk DR Vault')"));
+  await evaluate("document.querySelector('[data-variant=CyberArk-dr]').click();document.querySelector('[data-variant=CyberArk-html5]').click();$('fitMap').click()");
+  assert(await evaluate("familyData().some(r=>r.source==='CyberArk HTML5 Gateway'&&r.port==='3389')&&$('familyGraph').querySelector('.map-port')!==null&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('familySelect').value='Keycloak / SSO';$('familySelect').onchange();$('keycloakDB').value='mssql';$('keycloakDB').onchange();document.querySelector('[data-variant=\"Keycloak / SSO-cluster\"]').click();$('fitMap').click()");
+  assert(await evaluate("familyData().filter(r=>r.destination==='Microsoft SQL Server'&&r.port==='1433').length===2&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('familySelect').value='Microsoft CA';$('familySelect').onchange();document.querySelector('[data-variant=\"Microsoft CA-web\"]').click();document.querySelector('[data-variant=\"Microsoft CA-remoteweb\"]').click();document.querySelector('[data-variant=\"Microsoft CA-ocsp\"]').click();$('fitMap').click()");
+  assert(await evaluate("familyData().some(r=>r.source==='CA Web Enrollment'&&r.port==='135')&&familyData().some(r=>r.destination==='CA Online Responder')&&document.documentElement.scrollWidth<=innerWidth"));
+ }
+ console.log('PASS CyberArk, Keycloak and Microsoft CA profile selection and diagrams at 320/390/768/1360px');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
