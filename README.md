@@ -68,3 +68,17 @@ The regression suite exercises all 20 product families together and verifies sep
 | DNS | Resolver reference; authoritative servers, forwarders, zone transfers and secure updates need review. |
 
 Never interpret absent paths as no firewall requirement. Native Excel, physical-device checks and actual deployment validation remain separate. Next work: deepen evidence-backed functional mapping, exact software/component applicability (not vulnerability matching), selected-path diagnosis coverage and VM-role placement beyond AAP.
+
+### P1.4 component review (candidate)
+
+Use Software dependencies to search an exact component or curated alias (e.g. IIS, httpd, MS SQL, postgres, OpenSSL, kernel). Reverse lookup is across all product profiles, while selected product view retains its version scope. Results identify reference relationships and deployment alternatives, not confirmed installed packages or CVE verdicts. Open "What to verify for a CVE" for component-specific local checks and evidence links. Do not paste inventory, logs, credentials or private manifests into a public app. No CVE feed, package version comparator or live vulnerability assessment is added here.
+
+Evidence examples:
+- GitLab Linux package version manifest: https://docs.gitlab.com/administration/package_information/
+- GitLab OpenSSL and FIPS exception: https://docs.gitlab.com/omnibus/settings/ssl/openssl_3/
+- GitLab NGINX: https://docs.gitlab.com/omnibus/settings/nginx/
+- OpenShift RHCOS RPM/release FAQ: https://github.com/openshift/os/blob/master/docs/faq.md
+- Red Hat backporting: https://access.redhat.com/security/updates/backporting
+- Keycloak distribution and advisories: https://www.keycloak.org/downloads and https://github.com/keycloak/keycloak/security/advisories
+
+Existing reference links may describe architecture or candidate component roles rather than exact release-level inventories. Treat entries as leads to validate; missing results do not clear a CVE or rule out an installed component.
