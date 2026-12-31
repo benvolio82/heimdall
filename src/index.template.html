@@ -1012,6 +1012,238 @@ function softwareReviewExport(all,coverage){
  if(coverage.length)scopeForExport.set(rows,[['Review scope','All 20 product families · no CVE verdict'],...coverage.map(c=>['Coverage · '+c[0],c[1]+' · '+c[2]])]);
  return rows;
 }
+
+// P1.4 prerequisite evidence: distinct from legacy component references and host screening.
+const prerequisiteEvidence=[
+  {
+    "id": "AAP24-core-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host / setup",
+    "name": "ansible-core",
+    "kind": "explicit prerequisite",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Minimum documented 2.14; setup can resolve it, including from an offline bundle. Not proof of an extra manual installation.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements; additional notes",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP24-python-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Base system",
+    "name": "Python",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "3.9 or later; exact RPM name, stream and placement not established by this requirement table.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements, Table 2.1",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP24-core-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host / setup",
+    "name": "ansible-core",
+    "kind": "explicit prerequisite",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Minimum documented 2.14; setup can resolve it, including from an offline bundle. Not proof of an extra manual installation.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements; additional notes",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP24-python-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Base system",
+    "name": "Python",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "3.9 or later; exact RPM name, stream and placement not established by this requirement table.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements, Table 2.1",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP26-core-host",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "ansible-core",
+    "kind": "explicit prerequisite",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Install RHEL AppStream ansible-core 2.14 before running setup; platform operation uses a separate 2.16 copy.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 6",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-core-image",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Platform runtime / built-in execution environments",
+    "name": "ansible-core",
+    "kind": "image-contained",
+    "phase": "operation",
+    "requirement": "required",
+    "detail": "Platform operation uses 2.16; not a host RPM upgrade instruction. Verify image digest and inventory.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "section": "System configuration, ansible-core",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-wget",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "wget",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-git-core",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "git-core",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-rsync",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "rsync",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-vim",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "vim",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  }
+];
+const prerequisiteBaselineRefs=[
+ ['RHEL 8','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/epub/system_design_guide/assembly_pcs-operation-system-design-guide'],
+ ['RHEL 9','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/interactively_installing_rhel_from_installation_media/customizing-the-system-in-the-installer_rhel-installer']
+];
+function prerequisiteMatches(picks,v,query,mode='auto'){
+ const q=swNormal(query);
+ return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&d.version===v));
+}
+function prerequisiteCoverage(){
+ return products.map(k=>({product:k,status:k==='AAP'?'Partial scoped prerequisite evidence':k==='Tenable'?'Unverified: historical Nessus 10.8 installation reference requires archived-source recheck':'Pending source audit'}));
+}
+function renderPrerequisites(panel){
+ const ds=prerequisiteMatches(softwareScope(),$('version').value,softwareQuery,softwareMode);
+ const section=e('details');section.open=ds.length>0;
+ section.append(e('summary','Package & library prerequisites · '+ds.length+' scoped records'),e('p','Separate from the legacy component references above. Requirements do not prove installed presence or absence from a golden image. Only RHEL 8/9 references are included here; other OS and versions need separate evidence.','muted'));
+ for(const d of ds){
+  const card=e('div',undefined,'softwareCard');
+  card.append(e('strong',d.product+' '+d.version[0]+'.'+d.version[1]+' · '+d.name),e('p',d.role+' · '+d.os+' · '+d.architecture+' · '+d.variant),e('p',d.kind+' · '+d.phase+' · '+d.requirement),e('p',d.detail),e('small',d.baseline+' · '+d.confidence+' · checked '+d.checked));
+  const a=sourceLink(d.url,d.section);if(a)card.append(e('div',undefined),a);
+  if(d.scopeUrl!==d.url){const s=sourceLink(d.scopeUrl,'OS / architecture scope');if(s)card.append(s)}
+  section.append(card);
+ }
+ const gaps=e('details');gaps.append(e('summary','Prerequisite audit coverage · '+products.length+' families'));
+ for(const item of prerequisiteCoverage())gaps.append(e('p',roleLabel(item.product)+' · '+item.status,'muted'));
+ for(const [os,url] of prerequisiteBaselineRefs){const a=sourceLink(url,os+' installation profile evidence');if(a)gaps.append(a)}
+ section.append(gaps);panel.append(section);
+}
+
 function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm'?['AAP']:explorer==='pair'?[$('fromProduct').value,$('toProduct').value]:[...planProducts]}
 function renderSoftware(){
  const panel=$('softwareList');panel.replaceChildren();
@@ -1029,6 +1261,7 @@ function renderSoftware(){
  if(softwareQuery)panel.append(e('p',(matched.length&&softwareMode!=='rpm'?'Matched: '+matched.join(' / '):rpmQuery(softwareQuery)?'RPM host screening: '+rpmQuery(softwareQuery)+' · verify package presence locally':swNormal(softwareQuery)==='sql'?'SQL is ambiguous. Choose Microsoft SQL Server, PostgreSQL or Windows Internal Database.':'No exact component or product match. Search by component name, not CVE ID or version.'),'muted'));
  if(!all.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
  const exportBtn=button('Excel · software relationships',()=>{exportDraft(softwareReviewExport(all,coverage),'Heimdall_Software_Dependencies.xlsx')});exportBtn.disabled=!all.length;panel.append(exportBtn);
+ panel.append(e('p','Legacy component references and host screening remain preliminary; exact-version source audit is ongoing.','muted'));renderPrerequisites(panel);
  if(coverage.length){
   const box=e('details');box.append(e('summary','All '+coverage.length+' product families · review coverage'));
   for(const [product,result,note] of coverage){const row=e('div',undefined,'softwareCard');row.append(e('strong',product),e('p',result),e('small',note));box.append(row)}panel.append(box);
