@@ -1,5 +1,5 @@
 # Heimdall
-Infrastructure dependency intelligence — v1.5 engineering diagnosis candidate. Production release record: [v1.4](https://github.com/benvolio82/heimdall/pull/5), 96 conditional patterns.
+Infrastructure dependency intelligence — v2 preview. Baseline release: [SEPM database profiles](https://github.com/benvolio82/heimdall/pull/23), 104 generic catalogue records plus conditional derived architecture paths.
 
 Heimdall helps engineers learn common infrastructure connections, search product roles and ports, and export a draft firewall matrix. Quick Windows, RHEL VM and AAP execution checklists include conditional rows; select only applicable connections. AAP examples are conditional; actual execution environment or delegated task origin and configured endpoints must be confirmed. The draft workbook has a PM Matrix with blank address fields, Engineering Detail joined by rule ID, and Instructions. It is a generic knowledge base, not an architecture inventory, scanning service or approval authority.
 
@@ -39,3 +39,32 @@ Use Export all rules (Excel) to include every connection in the current pack, in
 Search the existing register by product, port, possible use case or a generic error phrase/code (e.g. `Windows tenant VM NXDOMAIN`, `AAP execution node WinRM Read timed out`, `GitLab Runner x509`, `18456`). Error matches open Impact & Diagnosis; the five short sections cover impact, source-backed example, first check from the initiating component, interpretation and escalation. Advanced references remain expandable. Generic socket errors are not guaranteed product-specific logs. Unlisted errors are not ruled out; never paste confidential logs or actual host identifiers in the public instance.
 
 All 96 existing connections have one or more generic planning labels (VM Creation, Day-2, Platform Operations, Supporting Services). Imported/edited connections whose reference identity changes are unclassified until assessed locally; labels never approve connectivity. The existing selected/all draft workbook and verified-only CSV add Use Case, without changing grouping or eligibility. Grouped rows show the union of contributing labels; individual Engineering Detail rows retain each record. No catalogue expansion, new button, AI integration, new runtime requests or actual topology. Native Excel/physical-device checks remain separate.
+
+### P1 coverage and planning review (candidate)
+
+The regression suite exercises all 20 product families together and verifies separate database placements, candidate-only records, unique path IDs and immutable selected scope. A stress case generated 907 paths / 1,049 transport-specific draft rows; this is a synthetic reference scenario, not a site inventory or completeness claim. The workbook retains selected products, deployment options, host baseline and platform categories in Instructions. Software relationships have a separate reference-version scope; installed builds remain unknown.
+
+| Family | Remaining review boundaries |
+| --- | --- |
+| AAP | RPM 2.4 and RHEL containerised 2.6 profiles; operator/OpenShift, external DB HA, job-origin and execution mesh placement need separate review. |
+| GitLab | Linux-package bundled or external PostgreSQL; distributed Redis, Gitaly, registry, runners and HA placement need validation. |
+| Carbon Black | EDR sensor and server roles; validate release-specific distributed services, event forwarders and deployment choices. |
+| Dynatrace | Managed cluster, ActiveGate, OneAgent; verify zone, cluster and configured integrations by release. |
+| ServiceNow | MID Server only; verify configured instance, discovery target and credential integration. |
+| Splunk | Forwarder, indexer, search, deployment roles; validate clustering, management, HEC and configured inputs. |
+| Tenable | Security Center, scanners, managers and agents; verify scan targets and feed distribution. |
+| Nutanix | Prism and cluster reference; validate hypervisor/storage, replication, witness and management boundaries. |
+| OpenShift | Cluster roles, API, node and ingress candidates; confirm installer, CNI, registry, operators and external dependencies. |
+| WSUS | WID, local SQL, remote SQL; verify upstream sync, authentication, actual SQL listener and supported restrictions. |
+| SolarWinds | Separate SQL reference; validate polling engines, optional web roles, monitored protocols and HA. |
+| SEPM | Five database presets; validate SQL HA, replication, agents and management server list. |
+| Veritas NetBackup | Primary/media/client references; validate storage, deduplication, appliance and workload-specific connectivity. |
+| CyberArk | Core and optional PAM roles; target connectors, PTA ingestion, and hardened-role services require review. |
+| Keycloak / SSO | Proxy, cache, PostgreSQL/MS SQL alternatives; other supported DB engines and cache strategies need review. |
+| Microsoft CA | Enrollment/publishing options; offline Root CA does not imply connectivity. Verify CRL/AIA and enrollment placement. |
+| Microsoft IIS | HTTP(S) listener reference; site bindings, app pools, reverse proxy and app backends are local configuration. |
+| Microsoft SQL Server | Static listener and conditional Browser; instance-specific dynamic ports, HA and replication need validation. |
+| Active Directory | Directory service reference; domain join, replication and site-specific service placement need review. |
+| DNS | Resolver reference; authoritative servers, forwarders, zone transfers and secure updates need review. |
+
+Never interpret absent paths as no firewall requirement. Native Excel, physical-device checks and actual deployment validation remain separate. Next work: deepen evidence-backed functional mapping, exact software/component applicability (not vulnerability matching), selected-path diagnosis coverage and VM-role placement beyond AAP.
