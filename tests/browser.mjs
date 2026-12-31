@@ -447,6 +447,17 @@ try{
   }
  }
  console.log('PASS cross-product database presets, selected-path diagnosis and viewport checks');
+ for(const width of [320,390,768,1360]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:width<800});
+  await evaluate("$('softwareView').click();$('softwareName').value='iis';$('softwareLookup').click()");
+  assert(await evaluate("$('softwareList').textContent.includes('Matched: Microsoft IIS')&&$('softwareList').textContent.includes('Microsoft CA')&&$('softwareList').textContent.includes('What to verify for a CVE')&&document.documentElement.scrollWidth<=innerWidth"));
+  await evaluate("$('softwareName').value='postgres';$('softwareLookup').click()");
+  assert(await evaluate("$('softwareList').textContent.includes('AAP 2.4')&&$('softwareList').textContent.includes('AAP 2.6')"));
+  await evaluate("$('softwareName').value='CVE-2099-12345';$('softwareLookup').click()");
+  assert(await evaluate("$('softwareList').textContent.includes('No exact component')&&$('softwareList').querySelector('button').disabled"));
+  await evaluate("$('softwareReset').click();$('overviewView').click()");
+ }
+ console.log('PASS component alias reverse search, version review and no-match guard on desktop/mobile');
  assert.deepEqual(pageErrors,[]);assert.deepEqual(external,[]);
  console.log('PASS fresh mobile startup, 44px controls, find paths, group scope, view switching and fit at 320/390/430px');
  console.log('PASS desktop + mobile viewport, real browser search/selection, downloaded XLSX, no external runtime requests or JS errors');
