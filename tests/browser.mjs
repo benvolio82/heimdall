@@ -81,15 +81,25 @@ try{
  const scopedXml=(await readFile(join(tmp,productFilename))).toString('utf8');
  assert(scopedXml.includes('H-028@AAP PostgreSQL')&&scopedXml.includes('H-054')&&!scopedXml.includes('>H-001</t>'));
  assert(scopedXml.includes('DRAFT — not approved')&&scopedXml.includes('VM Creation'));
+ const verifyPaths=async()=>{
+   assert(await evaluate(`JSON.stringify([...document.querySelectorAll('.family-rel')].map(row=>[...row.children].slice(0,3).map(c=>c.textContent).join('|')).sort())===JSON.stringify(familyData().map(r=>[r.source,r.port+' / '+r.protocol,r.destination].join('|')).sort())`));
+   assert(await evaluate("Array.from(document.querySelectorAll('.flow-port')).every(e=>e.offsetWidth>0&&e.scrollWidth<=e.clientWidth+1)"));
+ };
+ await verifyPaths();
+ await evaluate("$('mapMode').value='overview';$('mapMode').dispatchEvent(new Event('change'))");
+ assert(await evaluate("$('familyGraph').offsetHeight>0"));
  await evaluate("[...document.querySelectorAll('#familyGraph svg text')].find(n=>n.textContent==='RHEL Apache-backed repository').dispatchEvent(new MouseEvent('click'))");
  assert.equal(await evaluate("document.querySelector('#familySelect').value"),'AAP');
- for(const family of ['Carbon Black','Dynatrace','ServiceNow','GitLab']){
+ for(const family of await evaluate("Array.from($('familySelect').options,o=>o.value)")){
    await evaluate("document.querySelector('#familySelect').value="+JSON.stringify(family)+";document.querySelector('#familySelect').dispatchEvent(new Event('change'))");
-   assert(await evaluate("familyData().length>0"));
+   assert(await evaluate("familyData().length>0"));await verifyPaths();
    assert(await evaluate("document.querySelectorAll('#familyGraph svg rect').length>1"));
  }
  await evaluate("document.querySelector('#familySelect').value='AAP';document.querySelector('#familySelect').dispatchEvent(new Event('change'));document.querySelector('#familyScope').value='product';document.querySelector('#familyScope').dispatchEvent(new Event('change'))");
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await evaluate("$('mapMode').value='ports';$('mapMode').dispatchEvent(new Event('change'))");
+ await verifyPaths();
+ assert(await evaluate("$('familyGraph').hidden"));
  assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Mobile horizontal page overflow');
  assert(await evaluate("document.querySelector('#draftAll').getBoundingClientRect().width>0"));
  assert(await evaluate("getComputedStyle(document.querySelector('#graph')).display==='none'"));

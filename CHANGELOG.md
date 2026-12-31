@@ -1,5 +1,8 @@
 # Changelog
 
+## Port paths (staged)
+- Show destination port and transport on each directional connection, including parallel and reverse flows. Preserve the network overview as an alternative. Stack paths vertically on narrow screens. No changes to the catalogue or export scope.
+
 ## 2.0 — Deployment intelligence (review candidate)
 - Whole-family topology and directional connections for 13 product families; 100 generic reference candidates, including Dynatrace and ServiceNow MID Server. Coverage remains incomplete.
 - AAP deployment scope optionally inherits selected RHEL shared-service rules across eight reference module roles, assuming separate VMs. No baseline rules enabled by default; confirm versions, alternatives and actual placement.
