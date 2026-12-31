@@ -157,7 +157,7 @@ assert.equal(run('familyData().filter(eligible).length'),0);
 assert(run("familyData().filter(r=>r.id.includes('@')).every(r=>!useCases(r).includes('Unclassified (local)'))"));
 assert.equal(run("useCases({...familyData().find(r=>r.id.includes('@'))})[0]"),'Unclassified (local)');
 run("$('familySelect').value='Dynatrace';renderFamily()");
-assert.equal(run('familyData().length'),2);
+assert.equal(run('familyData().length'),47);
 console.log('PASS: family selection, scoped baseline inheritance, direction and eligibility');
 
 run("$('familySelect').value='AAP';resetLayers();$('layerView').value='platform';renderFamily()");
@@ -173,17 +173,17 @@ const scopedVM=new Uint8Array(await run("workbook(familyData())").arrayBuffer())
 assert(new TextDecoder().decode(scopedVM).includes('Platform · Identity'));
 if(process.env.VM_EXPORT)fs.writeFileSync(process.env.VM_EXPORT,scopedVM);
 run("$('clearLayers').onclick()");
-assert.equal(run('familyData().length'),20);
+assert.equal(run('familyData().length'),21);
 console.log('PASS independent DNS, layer reset, VM scope and draft service labels');
 
 run("$('version').value='24';$('familyScope').value='product';renderFamily()");
-assert.equal(run('familyData().length'),13);
+assert.equal(run('familyData().length'),14);
 assert(run("familyData().some(r=>r.source==='API client'&&r.destination==='AAP automation controller'&&r.port==='443')"));
 run("$('familyScope').value='deployment';$('vmRole').value='AAP PostgreSQL';enabledBaseline.add('H-011');renderFamily()");
 assert.equal(run('familyData().length'),4);
 run("const rpm=tagProfile('24',true),container=tagProfile('26',true),both=[...rpm,...container]");
-assert.equal(run('rpm.length'),166);
-assert.equal(run('container.length'),225);
+assert.equal(run('rpm.length'),167);
+assert.equal(run('container.length'),226);
 assert(run("rpm.every(r=>!JSON.stringify(r).match(/AAP Redis|platform gateway|844[345]/))"));
 assert(run("container.some(r=>r.port==='16379')"));
 assert(run("both.every(r=>!eligible(r)&&r.evidence.startsWith('https://'))"));
@@ -199,11 +199,16 @@ for(const key of ['rpm','container','both']){
  console.log(key,run('planningGroups('+key+').length'),'draft matrix rows');
 }
 
+const expectedFlows={'Dynatrace':45,'Nutanix':12,'OpenShift':13,'Tenable':14,'GitLab':3,'Carbon Black':1,'ServiceNow':3,'Splunk':3,'WSUS':2,'SEPM':2,'SolarWinds':3,'NetBackup':3};
 for(const k of run('Object.keys(deployments)')){
  run("$('familySelect').value="+JSON.stringify(k)+";$('familyScope').value='all';renderFamily()");
  assert.equal(run("rolesFor(baseFamily()).length"),run("deployments[familyKey()].length"),k);
  assert(run("familyData().every(r=>r.evidence.startsWith('https://')&&!eligible(r))"),k);
  assert(run("familyData().filter(r=>inheritedReference.has(r)).every(r=>r.source!==r.destination&&r.requirement==='Conditional')"),k);
+ const added=run("familyData().filter(r=>r.id.startsWith('FLOW-'))");
+ assert.equal(added.length,expectedFlows[k],k);
+ assert.equal(new Set(added.map(x=>x.id)).size,added.length);
+ assert(added.every(r=>r.source!==r.destination&&r.requirement==='Conditional'&&r.tenant_clearance==='Unknown'&&r.story&&new URL(r.evidence).protocol==='https:'));
  const count=run('planningGroups(familyData()).length');
  const n=run('familyData().filter(r=>inheritedReference.has(r)).length');
  assert(n>0,k);
@@ -212,22 +217,40 @@ for(const k of run('Object.keys(deployments)')){
  assert.equal(run("planningGroups(tagProfile('26',true)).length"),count,k);
  const buf=new Uint8Array(await run("workbook(tagProfile('26',true))").arrayBuffer());
  assert(new TextDecoder().decode(buf).includes('Master Matrix'));
+ const exported=new TextDecoder().decode(buf);
+ assert(added.every(r=>exported.includes(r.id)&&exported.includes(r.purpose)&&exported.includes(r.story)),k);
  if(process.env.PROFILE_DIR)fs.writeFileSync(process.env.PROFILE_DIR+'/'+k+'.xlsx',buf);
  console.log(k,run('hostType()'),n,'platform paths',count,'matrix rows');
 }
 run("$('familySelect').value='GitLab';$('familyScope').value='all';renderFamily()");
 assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='GitLab'&&r.port==='443')"));
-assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===2"));
+assert(run("familyData().filter(r=>r.destination==='DNS resolver').length===3"));
 assert(run("familyData().some(r=>r.source==='GitLab Runner'&&r.destination==='RHEL Apache-backed repository')"));
 run("$('familySelect').value='Carbon Black';renderFamily()");
 assert(run("familyData().some(r=>r.source.endsWith('minion')&&r.destination.endsWith('primary')&&r.port==='5002')"));
 assert(!run("familyData().some(r=>r.source.endsWith('primary')&&r.port==='5002')"));
 run("$('familySelect').value='Dynatrace';renderFamily()");
-assert(run("familyData().filter(r=>r.port==='9999').length===1"));
+assert(run("familyData().filter(r=>r.port==='9999'&&r.source==='Dynatrace OneAgent').length===1"));
 assert(!run("familyData().some(r=>r.source==='Dynatrace OneAgent'&&inheritedReference.has(r))"));
 run("$('familySelect').value='ServiceNow';renderFamily()");
 assert(run("familyData().some(r=>r.destination==='WSUS')&&!familyData().some(r=>r.destination.includes('repository'))"));
 run("$('hostType').value='RHEL';$('hostType').onchange()");
 assert(run("!familyData().some(r=>r.destination==='WSUS')&&familyData().some(r=>r.destination.includes('repository'))"));
+for(const [name,from,to,port,protocol] of [
+ ['Nutanix','Nutanix Calm','Windows guest','5986','TCP'],
+ ['Nutanix','Nutanix Prism Element CVM','Nutanix Prism Central','9440','TCP'],
+ ['Tenable','Tenable Security Center','Nessus Manager','8834','TCP'],
+ ['Tenable','Tenable Sensor Proxy','Tenable Security Center','8837','TCP'],
+ ['OpenShift','OpenShift node','Peer OpenShift node','6081','UDP'],
+ ['OpenShift','OpenShift API load balancer','OpenShift control plane','22623','TCP'],
+ ['Dynatrace','Monitored network device','Dynatrace ActiveGate','162','UDP'],
+ ['Dynatrace','Dynatrace ActiveGate','Monitored network device','161','UDP']]){
+ const flows=run('functionalExtensions('+JSON.stringify(name)+')');
+ assert(flows.some(r=>r.source===from&&r.destination===to&&r.port===port&&r.protocol===protocol),name);
+}
+assert(run(`functionalExtensions('Dynatrace').filter(r=>r.story==='Cluster internal').every(r=>r.source.includes('Managed')&&r.destination.includes('Managed'))`));
+assert(run(`functionalExtensions('OpenShift').filter(r=>r.port==='22623').every(r=>r.source.startsWith('OpenShift'))`));
+assert(run("rpm.some(r=>r.port==='636'&&r.source==='AAP automation controller'&&r.destination==='AD LDAPS service')"));
+assert(run("container.some(r=>r.port==='636'&&r.source==='AAP platform gateway'&&r.destination==='AD LDAPS service')"));
 run("builtIn=false;records=[];resetLayers();renderFamily()");
 assert.equal(run("familyData().length"),0);

@@ -1,5 +1,10 @@
 # Changelog
 
+## Functional connectivity (staged)
+- Add 106 conditional paths across 13 product families, counting AAP 2.4 and 2.6 separately and both directions for Managed peers. The 104-record general register, impact explorer and custom replacement packs stay independent.
+- Cover Dynatrace Managed internals and telemetry, Nutanix Prism registration, Calm guest checks and optional DR, OpenShift 4.20 bare-metal traffic, and Tenable management, logging and integration paths. Show context and evidence in the profile and draft workbook.
+- Added roles assume separate hosts. Confirm actual role placement, transport, negotiated ports and enabled features. Cluster-internal paths are for peers only. External update access, host-specific custom rules and exhaustive topology discovery are excluded.
+
 ## Product platform overlays (staged)
 - Extend optional services, VM focus, all-candidate diagrams and six-column Master Matrix exports to 12 additional families. Preserve separate product choices and exclude self-management overlays.
 - Add Git client, Runner registry and Carbon Black EDR cluster paths. Keep version-specific AAP exports separate.
