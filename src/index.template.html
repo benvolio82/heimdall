@@ -1354,6 +1354,246 @@ const prerequisiteEvidence=[
     "confidence": "Official documentation supports scoped requirement",
     "baseline": "Unknown — compare exact local image and repository snapshot",
     "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "SC68-8-binutils",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "binutils",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists binutils as necessary for operation; check local package presence before installation.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-initscripts",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "initscripts",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists initscripts as necessary for operation; check local package presence and supported repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-tar",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "tar",
+    "kind": "explicit prerequisite",
+    "phase": "installation / updates",
+    "requirement": "required",
+    "detail": "Used for archives during install and updates; do not assume absent from the base image.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-java-jre-",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Java (JRE)",
+    "kind": "runtime capability",
+    "phase": "reporting",
+    "requirement": "conditional",
+    "detail": "Reporting needs one supported OpenJDK or Oracle JRE installation and its dependencies; no single required RPM name established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-pytenable",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "pyTenable",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor specifies version 1.4.2 or later; distribution mechanism and exact RPM name not established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-security-center-rpm-dependency-set",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Security Center RPM dependency set",
+    "kind": "transitive dependency set",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Vendor advises inspecting the actual product RPM dependency list; RPM metadata alone may omit feature prerequisites. Resolve providers against matching local repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-binutils",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "binutils",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists binutils as necessary for operation; check local package presence before installation.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-initscripts",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "initscripts",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists initscripts as necessary for operation; check local package presence and supported repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-tar",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "tar",
+    "kind": "explicit prerequisite",
+    "phase": "installation / updates",
+    "requirement": "required",
+    "detail": "Used for archives during install and updates; do not assume absent from the base image.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-java-jre-",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Java (JRE)",
+    "kind": "runtime capability",
+    "phase": "reporting",
+    "requirement": "conditional",
+    "detail": "Reporting needs one supported OpenJDK or Oracle JRE installation and its dependencies; no single required RPM name established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-pytenable",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "pyTenable",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor specifies version 1.4.2 or later; distribution mechanism and exact RPM name not established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-security-center-rpm-dependency-set",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Security Center RPM dependency set",
+    "kind": "transitive dependency set",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Vendor advises inspecting the actual product RPM dependency list; RPM metadata alone may omit feature prerequisites. Resolve providers against matching local repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
   }
 ];
 const prerequisiteBaselineRefs=[
@@ -1362,15 +1602,16 @@ const prerequisiteBaselineRefs=[
 ];
 function prerequisiteMatches(picks,v,query,mode='auto'){
  const q=swNormal(query);
- return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q&&(mode!=='rpm'||!['runtime capability','bundled runtime','optional capability','transitive dependency set'].includes(d.kind))||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&d.version===v));
+ return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q&&(mode!=='rpm'||!['runtime capability','bundled runtime','optional capability','transitive dependency set'].includes(d.kind))||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&(d.product!=='AAP'||d.version===v)));
 }
 function prerequisiteCoverage(){
- return products.map(k=>({product:k,status:k==='AAP'?'Partial scoped prerequisite evidence':k==='Tenable'?'Unverified: historical Nessus 10.8 installation reference requires archived-source recheck':'Pending source audit'}));
+ return products.map(k=>({product:k,status:k==='AAP'?'Partial scoped prerequisite evidence':k==='Tenable'?'Partial: Security Center 6.8.x RHEL 8/9; Nessus and Agent remain separate, unverified':'Pending source audit'}));
 }
 function prerequisiteExport(ds){
- const mapped=ds.map(d=>({product:d.product,role:d.role,component:d.name,type:d.kind+' · '+d.phase,condition:d.requirement+' · '+d.detail,url:d.url,version:d.version,scope:d.confidence+' · '+d.os+' · '+d.architecture+' · '+d.variant+' · checked '+d.checked,check:d.baseline+' · '+d.section,checkUrl:d.scopeUrl,advisory:'https://access.redhat.com/security/cve/'}));
+ const mapped=ds.map(d=>({product:d.product,role:d.role,component:d.name,type:d.kind+' · '+d.phase,condition:d.requirement+' · '+d.detail,url:d.url,version:d.product==='AAP'?d.version:'',releaseLabel:prerequisiteRelease(d)+' reference only',scope:d.confidence+' · '+d.os+' · '+d.architecture+' · '+d.variant+' · checked '+d.checked,check:d.baseline+' · '+d.section,checkUrl:d.scopeUrl,advisory:d.product==='Tenable'?'https://www.tenable.com/security': 'https://access.redhat.com/security/cve/'}));
  const rs=softwareReviewExport(mapped,[]);scopeForExport.set(rs,[['Review scope','Scoped prerequisite evidence only; legacy relationships excluded'],...prerequisiteCoverage().map(c=>['Prerequisite audit · '+c.product,c.status]),['Baseline','Compare exact installation media comps metadata and local golden image inventory; no extra-install or CVE verdict inferred']]);return rs;
 }
+function prerequisiteRelease(d){return d.product==='AAP'?'AAP '+d.version[0]+'.'+d.version[1]:d.role+' '+d.version;}
 function renderPrerequisites(panel){
  const ds=prerequisiteMatches(softwareScope(),$('version').value,softwareQuery,softwareMode);
  const section=e('details');section.open=ds.length>0;
@@ -1378,7 +1619,7 @@ function renderPrerequisites(panel){
  const exportButton=button('Excel · prerequisite evidence',()=>exportDraft(prerequisiteExport(ds),'Heimdall_Prerequisite_Evidence.xlsx'));exportButton.disabled=!ds.length;section.append(exportButton);
  for(const d of ds){
   const card=e('div',undefined,'softwareCard');
-  card.append(e('strong',d.product+' '+d.version[0]+'.'+d.version[1]+' · '+d.name),e('p',d.role+' · '+d.os+' · '+d.architecture+' · '+d.variant),e('p',d.kind+' · '+d.phase+' · '+d.requirement),e('p',d.detail),e('small',d.baseline+' · '+d.confidence+' · checked '+d.checked));
+  card.append(e('strong',prerequisiteRelease(d)+' · '+d.name),e('p',d.role+' · '+d.os+' · '+d.architecture+' · '+d.variant),e('p',d.kind+' · '+d.phase+' · '+d.requirement),e('p',d.detail),e('small',d.baseline+' · '+d.confidence+' · checked '+d.checked));
   const a=sourceLink(d.url,d.section);if(a)card.append(e('div',undefined),a);
   if(d.scopeUrl!==d.url){const s=sourceLink(d.scopeUrl,'OS / architecture scope');if(s)card.append(s)}
   section.append(card);
@@ -1412,7 +1653,7 @@ function renderSoftware(){
   const box=e('details');box.append(e('summary','All '+coverage.length+' product families · review coverage'));
   for(const [product,result,note] of coverage){const row=e('div',undefined,'softwareCard');row.append(e('strong',product),e('p',result),e('small',note));box.append(row)}panel.append(box);
  }
- if(deps.length)panel.append(e('h3','Component / product references'));
+ if(deps.length)panel.append(e('h3','Preliminary component / product references · exact-version audit pending'));
  for(const d of all){
   if(d===packageRows[0])panel.append(e('h3','RHEL / node package exposure screening · not confirmed dependencies'));
   const card=e('div',undefined,'softwareCard'),edge=e('div',undefined,'softwareEdge');
@@ -2235,7 +2476,7 @@ const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.ope
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const ns='http://schemas.openxmlformats.org/package/2006/relationships';
 const styles='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF142B38"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(software.length?'<sheet name="Software Dependencies" sheetId="7" r:id="rId8"/>':'')+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(software.length?'<Relationship Id="rId8" Type="'+rel+'worksheet" Target="worksheets/sheet7.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(software.length?{'xl/worksheets/sheet7.xml':sheet([['Product','Role','Software / service','Relationship','Applicability','Evidence','Version scope','Evidence scope','Check locally','Verification reference','Advisory / CVE reference'],...software.map(d=>[roleLabel(d.product),d.role,d.component,d.type,d.condition,d.url,d.version?'AAP '+d.version[0]+'.'+d.version[1]+' reference only':'Confirm installed build',d.scope||'',d.check||'',d.checkUrl||'',d.advisory||''])],[22,32,30,26,60,65,32,30,78,65,65])}:{}),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
+return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(software.length?'<sheet name="Software Dependencies" sheetId="7" r:id="rId8"/>':'')+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(software.length?'<Relationship Id="rId8" Type="'+rel+'worksheet" Target="worksheets/sheet7.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(software.length?{'xl/worksheets/sheet7.xml':sheet([['Product','Role','Software / service','Relationship','Applicability','Evidence','Version scope','Evidence scope','Check locally','Verification reference','Advisory / CVE reference'],...software.map(d=>[roleLabel(d.product),d.role,d.component,d.type,d.condition,d.url,d.releaseLabel||(d.version?'AAP '+d.version[0]+'.'+d.version[1]+' reference only':'Confirm installed build'),d.scope||'',d.check||'',d.checkUrl||'',d.advisory||''])],[22,32,30,26,60,65,32,30,78,65,65])}:{}),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
 $('selectVisible').onclick=()=>{selected(true).forEach(r=>chosen.add(r.id));redraw()};
 $('clearSelection').onclick=()=>{chosen.clear();redraw()};
 function exportDraft(rs,filename){if(!rs.length&&!softwareForExport.get(rs)?.length)return;const url=URL.createObjectURL(workbook(rs)),a=e('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback(rs.length?'Draft Excel exported for '+rs.length+' catalogue connections. Confirm applicability and fill IPs locally before submitting.':'Software relationship workbook exported. No firewall rules included.')}
