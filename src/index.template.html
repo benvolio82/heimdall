@@ -1012,28 +1012,648 @@ function softwareReviewExport(all,coverage){
  if(coverage.length)scopeForExport.set(rows,[['Review scope','All 20 product families · no CVE verdict'],...coverage.map(c=>['Coverage · '+c[0],c[1]+' · '+c[2]])]);
  return rows;
 }
+
+// P1.4 prerequisite evidence: distinct from legacy component references and host screening.
+const prerequisiteEvidence=[
+  {
+    "id": "AAP24-core-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation setup / automation controller",
+    "name": "ansible-core",
+    "kind": "explicit prerequisite",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Minimum documented 2.14; setup can resolve it, including from an offline bundle. Not proof of an extra manual installation.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements; additional notes",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP24-python-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Base system",
+    "name": "Python",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "3.9 or later; exact RPM name, stream and placement not established by this requirement table.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements, Table 2.1",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP24-core-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation setup / automation controller",
+    "name": "ansible-core",
+    "kind": "explicit prerequisite",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Minimum documented 2.14; setup can resolve it, including from an offline bundle. Not proof of an extra manual installation.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements; additional notes",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP24-python-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Base system",
+    "name": "Python",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "3.9 or later; exact RPM name, stream and placement not established by this requirement table.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.1 System requirements, Table 2.1",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation on VMs"
+  },
+  {
+    "id": "AAP26-core-host",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "ansible-core",
+    "kind": "explicit prerequisite",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Install RHEL AppStream ansible-core 2.14 before running setup; platform operation uses a separate 2.16 copy.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 6",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-core-image",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Platform operation",
+    "name": "ansible-core",
+    "kind": "bundled runtime",
+    "phase": "operation",
+    "requirement": "required",
+    "detail": "Platform bundles ansible-core 2.16 for operation. Exact image/package inventory is not established by this table.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "section": "System configuration, ansible-core",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-wget",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "wget",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-git-core",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "git-core",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-rsync",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "rsync",
+    "kind": "optional utility",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor lists this utility as optional for troubleshooting; not a mandatory product dependency.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP26-opt-vim",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Installation host",
+    "name": "vim",
+    "kind": "optional capability",
+    "phase": "troubleshooting",
+    "requirement": "optional",
+    "detail": "Vendor names vim as an optional troubleshooting install target; exact RPM provider not established by that command. RHEL 9 distinguishes vim-minimal and vim-enhanced. Resolve against the matching repository.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-proc_preparing_the_rhel_host_for_containerized_installation",
+    "section": "Procedure step 7",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/considerations_in_adopting_rhel_9/assembly_infrastructure-services_considerations-in-adopting-rhel-9",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "AAP24-hstore-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "External RHEL PostgreSQL server for automation hub",
+    "name": "postgresql-contrib",
+    "kind": "explicit prerequisite",
+    "phase": "installation / database migration",
+    "requirement": "conditional",
+    "detail": "For external PostgreSQL, hstore must be enabled before hub installation. Red Hat identifies postgresql-contrib as its RHEL RPM, not automatically installed with PostgreSQL server. Confirm matching database stream and local package presence.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.5.2 Enabling the hstore extension, procedure step 2",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation with external RHEL PostgreSQL (matching supported stream)"
+  },
+  {
+    "id": "AAP24-firewalld-8",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 8.10+ (8.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "HA automation hub nodes hosting network storage",
+    "name": "firewalld",
+    "kind": "explicit prerequisite",
+    "phase": "before installation",
+    "requirement": "conditional",
+    "detail": "Required by the documented procedure only when HA automation hub uses network storage on the hub nodes themselves. Check presence and approved firewall configuration.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.3.1.2 Installing firewalld for network storage",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation; HA hub with network storage on hub nodes"
+  },
+  {
+    "id": "AAP24-hstore-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "External RHEL PostgreSQL server for automation hub",
+    "name": "postgresql-contrib",
+    "kind": "explicit prerequisite",
+    "phase": "installation / database migration",
+    "requirement": "conditional",
+    "detail": "For external PostgreSQL, hstore must be enabled before hub installation. Red Hat identifies postgresql-contrib as its RHEL RPM, not automatically installed with PostgreSQL server. Confirm matching database stream and local package presence.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.5.2 Enabling the hstore extension, procedure step 2",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation with external RHEL PostgreSQL (matching supported stream)"
+  },
+  {
+    "id": "AAP24-firewalld-9",
+    "product": "AAP",
+    "version": "24",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "HA automation hub nodes hosting network storage",
+    "name": "firewalld",
+    "kind": "explicit prerequisite",
+    "phase": "before installation",
+    "requirement": "conditional",
+    "detail": "Required by the documented procedure only when HA automation hub uses network storage on the hub nodes themselves. Check presence and approved firewall configuration.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "section": "2.3.1.2 Installing firewalld for network storage",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.4/html/red_hat_ansible_automation_platform_installation_guide/platform-system-requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "RPM installation; HA hub with network storage on hub nodes"
+  },
+  {
+    "id": "AAP26-icu",
+    "product": "AAP",
+    "version": "26",
+    "os": "AAP host: RHEL 9.6+ (9.x); external DB OS not established",
+    "architecture": "AAP host x86_64; external DB architecture not established",
+    "role": "Customer-provided external PostgreSQL",
+    "name": "ICU",
+    "kind": "runtime capability",
+    "phase": "database operation",
+    "requirement": "conditional",
+    "detail": "External PostgreSQL must support International Components for Unicode. No exact RPM or external database operating system is established by this requirement.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "section": "System configuration, Database requirements",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation; customer-provided external PostgreSQL"
+  },
+  {
+    "id": "AAP26-transitive-repo",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "Disconnected installation host",
+    "name": "BaseOS / AppStream RPM dependencies",
+    "kind": "transitive dependency set",
+    "phase": "installation",
+    "requirement": "conditional",
+    "detail": "The disconnected container setup bundle excludes BaseOS/AppStream RPM prerequisites; the host package manager resolves them. Exact closure requires matching repository metadata and image baseline; no individual RPM inferred.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-assembly_aap_containerized_disconnected_installation",
+    "section": "Obtain and configure RPM source dependencies",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL disconnected installation"
+  },
+  {
+    "id": "AAP26-podman-runtime",
+    "product": "AAP",
+    "version": "26",
+    "os": "RHEL 9.6+ (9.x)",
+    "architecture": "x86_64 (reference subset)",
+    "role": "RHEL container hosts",
+    "name": "Podman",
+    "kind": "runtime capability",
+    "phase": "operation",
+    "requirement": "required",
+    "detail": "Podman is the documented container runtime; manual installation, precise RPM release and baseline presence are not established here.",
+    "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/troubleshoot-assembly_appendix_troubleshoot_containerized_aap",
+    "section": "Understand the architecture of your containerized deployment",
+    "scopeUrl": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.6/install-ref_cont_aap_system_requirements",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Containerized RHEL installation"
+  },
+  {
+    "id": "SC68-8-binutils",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "binutils",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists binutils as necessary for operation; check local package presence before installation.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-initscripts",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "initscripts",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists initscripts as necessary for operation; check local package presence and supported repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-tar",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "tar",
+    "kind": "explicit prerequisite",
+    "phase": "installation / updates",
+    "requirement": "required",
+    "detail": "Used for archives during install and updates; do not assume absent from the base image.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-java-jre-",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Java (JRE)",
+    "kind": "runtime capability",
+    "phase": "reporting",
+    "requirement": "conditional",
+    "detail": "Reporting needs one supported OpenJDK or Oracle JRE installation and its dependencies; no single required RPM name established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-pytenable",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "pyTenable",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor specifies version 1.4.2 or later; distribution mechanism and exact RPM name not established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-8-security-center-rpm-dependency-set",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 8 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Security Center RPM dependency set",
+    "kind": "transitive dependency set",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Vendor advises inspecting the actual product RPM dependency list; RPM metadata alone may omit feature prerequisites. Resolve providers against matching local repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-binutils",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "binutils",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists binutils as necessary for operation; check local package presence before installation.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-initscripts",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "initscripts",
+    "kind": "explicit prerequisite",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor lists initscripts as necessary for operation; check local package presence and supported repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-tar",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "tar",
+    "kind": "explicit prerequisite",
+    "phase": "installation / updates",
+    "requirement": "required",
+    "detail": "Used for archives during install and updates; do not assume absent from the base image.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-java-jre-",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Java (JRE)",
+    "kind": "runtime capability",
+    "phase": "reporting",
+    "requirement": "conditional",
+    "detail": "Reporting needs one supported OpenJDK or Oracle JRE installation and its dependencies; no single required RPM name established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-pytenable",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "pyTenable",
+    "kind": "runtime capability",
+    "phase": "installation / operation",
+    "requirement": "required",
+    "detail": "Vendor specifies version 1.4.2 or later; distribution mechanism and exact RPM name not established.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  },
+  {
+    "id": "SC68-9-security-center-rpm-dependency-set",
+    "product": "Tenable",
+    "version": "6.8.x",
+    "os": "RHEL 9 (64-bit); exact minor not specified by source",
+    "architecture": "64-bit; confirm CPU architecture against supplied RPM",
+    "role": "Tenable Security Center server",
+    "name": "Security Center RPM dependency set",
+    "kind": "transitive dependency set",
+    "phase": "installation",
+    "requirement": "required",
+    "detail": "Vendor advises inspecting the actual product RPM dependency list; RPM metadata alone may omit feature prerequisites. Resolve providers against matching local repository.",
+    "url": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "section": "System Requirements — Dependencies",
+    "scopeUrl": "https://docs.tenable.com/security-center/6_8/Content/SystemRequirements.htm",
+    "checked": "2027-01-01",
+    "confidence": "Official documentation supports scoped requirement; exact build/minor review required",
+    "baseline": "Unknown — compare exact local image and repository snapshot",
+    "variant": "Security Center 6.8.x on RHEL host; not Nessus or Agent"
+  }
+];
+const prerequisiteBaselineRefs=[
+ ['RHEL 8','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/interactively_installing_rhel_from_installation_media/customizing-the-system-in-the-installer_rhel-installer'],
+ ['RHEL 9','https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/interactively_installing_rhel_from_installation_media/customizing-the-system-in-the-installer_rhel-installer']
+];
+function prerequisiteMatches(picks,v,query,mode='auto'){
+ const q=swNormal(query);
+ return prerequisiteEvidence.filter(d=>q?(swNormal(d.name)===q&&(mode!=='rpm'||!['runtime capability','bundled runtime','optional capability','transitive dependency set'].includes(d.kind))||(mode!=='rpm'&&swNormal(d.product)===q)):(picks.includes(d.product)&&(d.product!=='AAP'||d.version===v)));
+}
+function prerequisiteCoverage(){
+ return products.map(k=>({product:k,status:k==='AAP'?'Partial scoped prerequisite evidence':k==='Tenable'?'Partial: Security Center 6.8.x RHEL 8/9; Nessus and Agent remain separate, unverified':'Pending source audit'}));
+}
+function prerequisiteExport(ds){
+ const mapped=ds.map(d=>({product:d.product,role:d.role,component:d.name,type:d.kind+' · '+d.phase,condition:d.requirement+' · '+d.detail,url:d.url,version:d.product==='AAP'?d.version:'',releaseLabel:prerequisiteRelease(d)+' reference only',scope:d.confidence+' · '+d.os+' · '+d.architecture+' · '+d.variant+' · checked '+d.checked,check:d.baseline+' · '+d.section,checkUrl:d.scopeUrl,advisory:d.product==='Tenable'?'https://www.tenable.com/security': 'https://access.redhat.com/security/cve/'}));
+ const rs=softwareReviewExport(mapped,[]);scopeForExport.set(rs,[['Review scope','Scoped prerequisite evidence only; legacy relationships excluded'],...prerequisiteCoverage().map(c=>['Prerequisite audit · '+c.product,c.status]),['Baseline','Compare exact installation media comps metadata and local golden image inventory; no extra-install or CVE verdict inferred']]);return rs;
+}
+function prerequisiteRelease(d){return d.product==='AAP'?'AAP '+d.version[0]+'.'+d.version[1]:d.role+' '+d.version;}
+function renderPrerequisites(panel){
+ const ds=prerequisiteMatches(softwareScope(),$('version').value,softwareQuery,softwareMode);
+ const section=e('details');section.open=ds.length>0;
+ section.append(e('summary','Package & library prerequisites · '+ds.length+' scoped records'),e('p','Separate from the legacy component references above. Requirements do not prove installed presence or absence from a golden image. Only RHEL 8/9 references are included here; other OS and versions need separate evidence.','muted'));
+ const exportButton=button('Excel · prerequisite evidence',()=>exportDraft(prerequisiteExport(ds),'Heimdall_Prerequisite_Evidence.xlsx'));exportButton.disabled=!ds.length;section.append(exportButton);
+ for(const d of ds){
+  const card=e('div',undefined,'softwareCard');
+  card.append(e('strong',prerequisiteRelease(d)+' · '+d.name),e('p',d.role+' · '+d.os+' · '+d.architecture+' · '+d.variant),e('p',d.kind+' · '+d.phase+' · '+d.requirement),e('p',d.detail),e('small',d.baseline+' · '+d.confidence+' · checked '+d.checked));
+  const a=sourceLink(d.url,d.section);if(a)card.append(e('div',undefined),a);
+  if(d.scopeUrl!==d.url){const s=sourceLink(d.scopeUrl,'OS / architecture scope');if(s)card.append(s)}
+  section.append(card);
+ }
+ const gaps=e('details');gaps.append(e('summary','Prerequisite audit coverage · '+products.length+' families'));
+ for(const item of prerequisiteCoverage())gaps.append(e('p',roleLabel(item.product)+' · '+item.status,'muted'));
+ for(const [os,url] of prerequisiteBaselineRefs){const a=sourceLink(url,os+' installation profile evidence');if(a)gaps.append(a)}
+ section.append(gaps);panel.append(section);
+}
+
 function softwareScope(){return explorer==='single'?[familyKey()]:explorer==='vm'?['AAP']:explorer==='pair'?[$('fromProduct').value,$('toProduct').value]:[...planProducts]}
 function renderSoftware(){
  const panel=$('softwareList');panel.replaceChildren();
  if(!builtIn)return;
- const find=$('softwareFind'),options=[...new Set([...sw.flatMap(d=>[d.component,d.product]),...rpmExamples])].sort();
+ const find=$('softwareFind'),options=[...new Set([...sw.flatMap(d=>[d.component,d.product]),...rpmExamples,...prerequisiteEvidence.map(d=>d.name)])].sort();
  const placeholder=e('option','Search all components / products');placeholder.value='';find.replaceChildren(placeholder);
  for(const name of options){const o=e('option',name);o.value=name;find.append(o)}find.value=options.includes(softwareQuery)?softwareQuery:(softwareNames(softwareQuery)[0]||'');$('softwareName').value=softwareQuery;
  const deps=softwareMode==='rpm'&&softwareQuery?[]:[...softwareIdentity(softwareQuery),...softwareDependencies(softwareScope(),$('version').value,softwareQuery)];
  const packageRows=rpmScreening(softwareQuery),all=[...deps,...packageRows];
  const matched=softwareQuery?softwareNames(softwareQuery):[];
+ const prereqs=prerequisiteMatches(softwareScope(),$('version').value,softwareQuery,softwareMode);
  const count=new Set(all.map(d=>d.product)).size;
  const coverage=softwareQuery?dependencyCoverage(deps,packageRows):[];
  $('softwareMode').value=softwareMode;
  panel.append(e('p',deps.length+' software relationships · '+packageRows.length+' host/image screening candidates · '+count+' product families · '+(softwareQuery?'Across all reference profiles. Exact name or curated alias match; component matches take precedence over product names. ':'Selected product scope. ')+'No firewall ports inferred. Selected profile is not installed inventory or a CVE verdict.','muted'));
- if(softwareQuery)panel.append(e('p',(matched.length&&softwareMode!=='rpm'?'Matched: '+matched.join(' / '):rpmQuery(softwareQuery)?'RPM host screening: '+rpmQuery(softwareQuery)+' · verify package presence locally':swNormal(softwareQuery)==='sql'?'SQL is ambiguous. Choose Microsoft SQL Server, PostgreSQL or Windows Internal Database.':'No exact component or product match. Search by component name, not CVE ID or version.'),'muted'));
- if(!all.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
+ if(softwareQuery)panel.append(e('p',(matched.length&&softwareMode!=='rpm'?'Matched: '+matched.join(' / '):prereqs.length?'Scoped prerequisite match: '+softwareQuery:rpmQuery(softwareQuery)?'RPM host screening: '+rpmQuery(softwareQuery)+' · verify package presence locally':swNormal(softwareQuery)==='sql'?'SQL is ambiguous. Choose Microsoft SQL Server, PostgreSQL or Windows Internal Database.':'No exact component or product match. Search by component name, not CVE ID or version.'),'muted'));
+ if(!all.length&&!prereqs.length)panel.append(e('p','No software relationship verified for this selection yet. This does not mean no dependencies exist.'));
  const exportBtn=button('Excel · software relationships',()=>{exportDraft(softwareReviewExport(all,coverage),'Heimdall_Software_Dependencies.xlsx')});exportBtn.disabled=!all.length;panel.append(exportBtn);
+ panel.append(e('p','Legacy component references and host screening remain preliminary; exact-version source audit is ongoing.','muted'));renderPrerequisites(panel);
  if(coverage.length){
   const box=e('details');box.append(e('summary','All '+coverage.length+' product families · review coverage'));
   for(const [product,result,note] of coverage){const row=e('div',undefined,'softwareCard');row.append(e('strong',product),e('p',result),e('small',note));box.append(row)}panel.append(box);
  }
- if(deps.length)panel.append(e('h3','Component / product references'));
+ if(deps.length)panel.append(e('h3','Preliminary component / product references · exact-version audit pending'));
  for(const d of all){
   if(d===packageRows[0])panel.append(e('h3','RHEL / node package exposure screening · not confirmed dependencies'));
   const card=e('div',undefined,'softwareCard'),edge=e('div',undefined,'softwareEdge');
@@ -1856,7 +2476,7 @@ const ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.ope
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const ns='http://schemas.openxmlformats.org/package/2006/relationships';
 const styles='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF142B38"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(software.length?'<sheet name="Software Dependencies" sheetId="7" r:id="rId8"/>':'')+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(software.length?'<Relationship Id="rId8" Type="'+rel+'worksheet" Target="worksheets/sheet7.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(software.length?{'xl/worksheets/sheet7.xml':sheet([['Product','Role','Software / service','Relationship','Applicability','Evidence','Version scope','Evidence scope','Check locally','Verification reference','Advisory / CVE reference'],...software.map(d=>[roleLabel(d.product),d.role,d.component,d.type,d.condition,d.url,d.version?'AAP '+d.version[0]+'.'+d.version[1]+' reference only':'Confirm installed build',d.scope||'',d.check||'',d.checkUrl||'',d.advisory||''])],[22,32,30,26,60,65,32,30,78,65,65])}:{}),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
+return zipStored({'[Content_Types].xml':ct,'_rels/.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"><sheets>'+(profiled?'<sheet name="Master Matrix" sheetId="4" r:id="rId5"/>':'')+'<sheet name="PM Matrix" sheetId="1" r:id="rId1"/><sheet name="Engineering Detail" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/>'+(software.length?'<sheet name="Software Dependencies" sheetId="7" r:id="rId8"/>':'')+(report?'<sheet name="VM Inventory" sheetId="5" r:id="rId6"/><sheet name="Placement Review" sheetId="6" r:id="rId7"/>':'')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="'+rel+'styles" Target="styles.xml"/>'+(profiled?'<Relationship Id="rId5" Type="'+rel+'worksheet" Target="worksheets/sheet4.xml"/>':'')+(software.length?'<Relationship Id="rId8" Type="'+rel+'worksheet" Target="worksheets/sheet7.xml"/>':'')+(report?[5,6].map(i=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'worksheet" Target="worksheets/sheet'+i+'.xml"/>').join(''):'')+'</Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheet(pm,[18,28,23,32,23,18,13,37,25,28,23,20,20,34],true,[2,4,8]),'xl/worksheets/sheet2.xml':sheet(rows,[18,28,20,32,20,18,13,37,40,48,64,32,28,20,24,65,55,23,22,34,24]),'xl/worksheets/sheet3.xml':sheet(instructions,[24,105],false),...(software.length?{'xl/worksheets/sheet7.xml':sheet([['Product','Role','Software / service','Relationship','Applicability','Evidence','Version scope','Evidence scope','Check locally','Verification reference','Advisory / CVE reference'],...software.map(d=>[roleLabel(d.product),d.role,d.component,d.type,d.condition,d.url,d.releaseLabel||(d.version?'AAP '+d.version[0]+'.'+d.version[1]+' reference only':'Confirm installed build'),d.scope||'',d.check||'',d.checkUrl||'',d.advisory||''])],[22,32,30,26,60,65,32,30,78,65,65])}:{}),...(report?{'xl/worksheets/sheet5.xml':sheet([['VM','AAP roles','RHEL profile','Service references'],...report.inventory],[18,60,34,65]),'xl/worksheets/sheet6.xml':sheet([['Placement','Excluded path','Port / transport','Review'],...report.review],[20,60,22,65])}:{}),...(profiled?{'xl/worksheets/sheet4.xml':sheet(master,[34,36,16,14,70,42])}:{})})}
 $('selectVisible').onclick=()=>{selected(true).forEach(r=>chosen.add(r.id));redraw()};
 $('clearSelection').onclick=()=>{chosen.clear();redraw()};
 function exportDraft(rs,filename){if(!rs.length&&!softwareForExport.get(rs)?.length)return;const url=URL.createObjectURL(workbook(rs)),a=e('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);feedback(rs.length?'Draft Excel exported for '+rs.length+' catalogue connections. Confirm applicability and fill IPs locally before submitting.':'Software relationship workbook exported. No firewall rules included.')}

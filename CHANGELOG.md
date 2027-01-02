@@ -1,5 +1,10 @@
 # Changelog
 
+## P1.4 prerequisite build recovery (staged, 2027-01-02)
+- Regenerate the standalone offline HTML from the existing prerequisite source and frozen 104-record catalogue; deterministic repeated builds match.
+- Add regression checks for AAP release scope, Tenable Security Center RPM matching, evidence coverage, unknown image baseline and separate Excel review (no firewall rules generated).
+- Local core regression passed. Local browser execution blocked by missing Chromium binary; exact-head CI/browser evidence remains required. No production changes.
+
 ## P1.4 expanded package-to-product screening (staged)
 - Support curated common RHEL RPM names and an explicit any-RPM host screening mode. Distinguish installed-component evidence from hypothetical RHEL host and RHCOS node-image exposure; no package presence is assumed.
 - Show a review disposition for all 20 product families, including unknown/no reference, and explicit IIS/SQL product identity as well as consuming products. Windows roles and Nutanix appliances are not inferred to use RHEL.
