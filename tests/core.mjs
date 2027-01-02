@@ -524,3 +524,17 @@ const rpmXlsx=Buffer.from(await run("workbook(rpmRows)").arrayBuffer());
 assert(rpmXlsx.includes(Buffer.from('Host RPM screening only'))&&rpmXlsx.includes(Buffer.from('Coverage · Nutanix'))&&rpmXlsx.includes(Buffer.from('not a CVE clearance')));
 if(process.env.VARIANT_DIR)fs.writeFileSync(process.env.VARIANT_DIR+'/rpm-screening.xlsx',rpmXlsx);
 console.log('PASS exact RPM names, unknown package screening, 20 family dispositions, IIS/SQL self mapping, no appliance assumption and exported coverage');
+
+// P1.4: exercise the actual regenerated prerequisite evidence and its separate workbook.
+assert(run("prerequisiteEvidence.length>0&&new Set(prerequisiteEvidence.map(d=>d.id)).size===prerequisiteEvidence.length"));
+assert(run("prerequisiteEvidence.every(d=>d.url.startsWith('https://')&&d.scopeUrl.startsWith('https://')&&d.baseline.startsWith('Unknown')&&d.section&&d.checked)"));
+assert(run("prerequisiteMatches(['AAP'],'24','').length>0&&prerequisiteMatches(['AAP'],'24','').every(d=>d.product==='AAP'&&d.version==='24')"));
+assert(run("prerequisiteMatches(['AAP'],'26','').length>0&&prerequisiteMatches(['AAP'],'26','').every(d=>d.product==='AAP'&&d.version==='26')"));
+assert(run("prerequisiteMatches([],'26','binutils','rpm').length===2&&prerequisiteMatches([],'26','binutils','rpm').every(d=>d.product==='Tenable'&&d.version==='6.8.x')"));
+assert(run("prerequisiteMatches([],'26','Java (JRE)','rpm').length===0&&prerequisiteMatches([],'26','CVE-2099-12345').length===0"));
+assert(run("prerequisiteCoverage().length===20&&prerequisiteCoverage().filter(d=>d.status.startsWith('Pending')).length===18"));
+run("globalThis.prereqRows=prerequisiteExport(prerequisiteMatches([],'26','binutils','rpm'))");
+assert.equal(run('prereqRows.length'),0,'Prerequisite review must not generate firewall rules');
+const prerequisiteXlsx=Buffer.from(await run("workbook(prereqRows)").arrayBuffer());
+assert(prerequisiteXlsx.includes(Buffer.from('Tenable Security Center server 6.8.x reference only'))&&prerequisiteXlsx.includes(Buffer.from('binutils'))&&prerequisiteXlsx.includes(Buffer.from('no extra-install or CVE verdict inferred')));
+console.log('PASS scoped prerequisite matching, coverage, unknown baseline and separate offline workbook');
